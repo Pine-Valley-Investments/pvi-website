@@ -2,6 +2,16 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/bios/chris-oneill",
+      "destination": "https://www.pinevalleyinvestments.com/team",
+      "permanent": true
+    },
+    {
+      "source": "/bios/chris-oneill.html",
+      "destination": "https://www.pinevalleyinvestments.com/team",
+      "permanent": true
+    },
+    {
       "source": "/tools",
       "destination": "https://www.pinevalleyinvestments.com/services",
       "permanent": true

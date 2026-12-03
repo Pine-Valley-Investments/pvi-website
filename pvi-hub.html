@@ -483,7 +483,7 @@ and the Philadelphia area from Marlton, NJ. Schedule a consultation today.</code
           <li><b>@id</b> - Unique identifier linking the person entity back to their bio page URL. Creates a stable Knowledge Graph node.</li>
           <li><b>sameAs</b> - The critical connector. Links LinkedIn + FINRA BrokerCheck + SEC IAPD to the same entity. Google stops treating these as separate competing results.</li>
           <li><b>worksFor @id</b> - References the firm's FinancialService @id, creating a graph connection between advisor and firm.</li>
-          <li><b>hasCredential</b> - Formally marks CFP®, CFA, ChFC designations with the recognizing organization (Chris O'Neill's CFA is live).</li>
+          <li><b>hasCredential</b> - Formally marks CFP®, CFA, ChFC designations with the recognizing organization (Kate Fay's CFP® is live).</li>
           <li><b>knowsAbout</b> - Keyword array tailored by role (e.g., "Retirement Planning", "Portfolio Management", "Regulatory Compliance").</li>
           <li><b>BreadcrumbList</b> - Pine Valley Investments → Meet Your Team → Advisor Name. Powers the breadcrumb trail in Google results.</li>
         </ul>
@@ -851,7 +851,7 @@ const sections = [
     { id:'per5', priority:'medium', owner:'Compliance',    title:'Compliance review of bios after any title change', notes:'Credential language and titles must be reviewed before publishing.' },
   ]},
   { id:'forms', icon:'📬', title:'Forms & Lead Management', tasks:[
-    { id:'frm1', priority:'high',   owner:'Mike M.', title:'Set up Outlook forwarding rules (8 priority advisors)', notes:'Route [PVI Contact] emails: Harry Morad, Joseph Duncan, Mike Modica, Chris O\'Neill, Nick Lampone, Jason Braatz, Jonathan Markoe, Kate Fay.' },
+    { id:'frm1', priority:'high',   owner:'Mike M.', title:'Set up Outlook forwarding rules (8 priority advisors)', notes:'Route [PVI Contact] emails: Harry Morad, Joseph Duncan, Mike Modica, Nick Lampone, Jason Braatz, Jonathan Markoe, Kate Fay.' },
     { id:'frm2', priority:'high',   owner:'Mike M.', title:'Upgrade Formspree + connect HubSpot integration', notes:'Requires Formspree premium. Auto-creates HubSpot contacts from bio form submissions.' },
     { id:'frm3', priority:'medium', owner:'Dev',     title:'Add thank-you / confirmation page after form submit', notes:'Currently redirects to Formspree default page. Create branded /thank-you.html.' },
     { id:'frm4', priority:'medium', owner:'Mike M.', title:'Monthly: Review Formspree inbox for missed leads', notes:'Log in to formspree.io to ensure all submissions are being received and routed.' },
