@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: Arial, sans-serif; padding: 16px; color: #03213d; }
+    h2 { font-size: 16px; margin: 0 0 12px 0; }
+    .preview { border: 1px solid #babab9; padding: 12px; border-radius: 4px; margin: 12px 0; }
+    button { background: #294d6b; color: #fff; border: none; padding: 10px 20px;
+             border-radius: 4px; cursor: pointer; font-size: 14px; width: 100%; }
+    button:hover { background: #03213d; }
+    .status { font-size: 12px; color: #babab9; margin-top: 8px; text-align: center; }
+  </style>
+  <script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>
+</head>
+<body>
+  <h2>PVI Email Signature</h2>
+  <div class="preview" id="preview">Loading signature preview...</div>
+  <button onclick="manualInsert()">Insert Signature</button>
+  <div class="status" id="status"></div>
+
+  <script>
+    Office.onReady(async function() {
+      try {
+        const resp = await fetch("https://pvi-website.vercel.app/api/signature");
+        const data = await resp.json();
+        document.getElementById("preview").innerHTML = data.html;
+      } catch(e) {
+        document.getElementById("preview").textContent = "Could not load preview.";
+      }
+    });
+
+    function manualInsert() {
+      const statusEl = document.getElementById("status");
+      fetch("https://pvi-website.vercel.app/api/signature")
+        .then(r => r.json())
+        .then(data => {
+          const sigBlock = '<br><div id="pvi-signature">' + data.html + '</div>';
+          Office.context.mailbox.item.body.setSignatureAsync(
+            sigBlock,
+            { coercionType: Office.CoercionType.Html },
+            function(result) {
+              if (result.status === Office.AsyncResultStatus.Failed) {
+                Office.context.mailbox.item.body.prependAsync(
+                  sigBlock,
+                  { coercionType: Office.CoercionType.Html },
+                  function() { statusEl.textContent = "Signature inserted."; }
+                );
+              } else {
+                statusEl.textContent = "Signature inserted.";
+              }
+            }
+          );
+        })
+        .catch(() => { statusEl.textContent = "Error inserting signature."; });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <script src="https://appsforoffice.microsoft.com/lib/1.1/hosted/office.js"></script>
+  <script>
+    Office.onReady(function() {
+      // Register the function globally so the manifest can find it
+      Office.actions.associate("insertSignature", insertSignature);
+      Office.actions.associate("noOp", function(event) { event.completed(); });
+    });
+
+    async function insertSignature(event) {
+      try {
+        // Fetch signature HTML from the API
+        const response = await fetch("https://pvi-website.vercel.app/api/signature");
+        if (!response.ok) throw new Error("Failed to fetch signature");
+        const data = await response.json();
+        const signatureHtml = data.html;
+
+        // Get the current body
+        Office.context.mailbox.item.body.getAsync(
+          Office.CoercionType.Html,
+          function(bodyResult) {
+            if (bodyResult.status === Office.AsyncResultStatus.Failed) {
+              event.completed();
+              return;
+            }
+
+            const currentBody = bodyResult.value;
+
+            // Check if signature is already present (avoid duplicates)
+            if (currentBody.indexOf("Pine Valley Investments") !== -1 &&
+                currentBody.indexOf("pvi-tree-logo") !== -1) {
+              event.completed();
+              return;
+            }
+
+            // For new messages, set signature at the end
+            // For replies/forwards, insert before the quoted content
+            const separator = '<div id="appendonsend"></div>';
+            const sigBlock = '<br><div id="pvi-signature">' + signatureHtml + '</div>';
+
+            Office.context.mailbox.item.body.setSignatureAsync(
+              sigBlock,
+              { coercionType: Office.CoercionType.Html },
+              function(result) {
+                if (result.status === Office.AsyncResultStatus.Failed) {
+                  // Fallback: append to body if setSignatureAsync not supported
+                  Office.context.mailbox.item.body.prependAsync(
+                    sigBlock,
+                    { coercionType: Office.CoercionType.Html },
+                    function() { event.completed(); }
+                  );
+                } else {
+                  event.completed();
+                }
+              }
+            );
+          }
+        );
+      } catch (err) {
+        console.error("Signature insertion error:", err);
+        event.completed();
+      }
+    }
+  </script>
+</head>
+<body>
+</body>
+</html>
