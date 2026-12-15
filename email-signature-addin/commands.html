@@ -12,8 +12,9 @@
 
     async function insertSignature(event) {
       try {
-        // Fetch signature HTML from the API
-        const response = await fetch("https://pvi-website.vercel.app/api/signature");
+        // Get the current user's email to look up their info
+        const userEmail = Office.context.mailbox.userProfile.emailAddress;
+        const response = await fetch("https://pvi-website.vercel.app/api/signature?email=" + encodeURIComponent(userEmail));
         if (!response.ok) throw new Error("Failed to fetch signature");
         const data = await response.json();
         const signatureHtml = data.html;
