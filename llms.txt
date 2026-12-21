@@ -14,6 +14,8 @@
 - [Company Announcements](https://www.pinevalleyinvestments.com/announcements.html): Firm news and updates
 - [Morning Core](https://www.pinevalleyinvestments.com/morning-core.html): PVI's daily morning newsletter for clients and subscribers
 - [Client Login](https://www.pinevalleyinvestments.com/client-login.html): Hub linking to all 6 client portals
+- [FAQ](https://www.pinevalleyinvestments.com/faq.html): Common questions on minimums, fiduciary duty, estate planning, 401(k) rollovers, RMDs, Roth conversions, tax-loss harvesting and retirement planning
+- [What Is an RIA?](https://www.pinevalleyinvestments.com/what-is-an-ria.html): Plain-language explainer on registered investment advisors and fiduciary duty
 
 ## Client Portals
 
@@ -41,7 +43,7 @@ All 40+ advisor bios are available at /bios/[first-last].html. Key advisors:
 - [Privacy Policy](https://www.pinevalleyinvestments.com/privacy.html)
 - [Terms of Use](https://www.pinevalleyinvestments.com/terms.html)
 - [SEC Investment Advisor Review](https://adviserinfo.sec.gov)
-- [Form ADV 2A](https://adviserinfo.sec.gov/firm/summary/316052)
+- [Form ADV 2A](https://adviserinfo.sec.gov/firm/summary/173995)
 
 ## Technical
 
