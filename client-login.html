@@ -105,7 +105,7 @@
     <li><a href="team">Meet Your Team</a></li>
     <li><a href="services">Our Services</a></li>
     <li class="nav-dropdown">
-      <span style="font-family:var(--sans);font-size:10px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--gray);cursor:default;display:flex;align-items:center;gap:5px;">Resources <span style="font-size:8px;">▾</span></span>
+      <span tabindex="0" role="button" aria-haspopup="true" aria-expanded="false" style="font-family:var(--sans);font-size:10px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--gray);cursor:default;display:flex;align-items:center;gap:5px;">Resources <span style="font-size:8px;">▾</span></span>
       <div class="dropdown-menu">
         <a href="morning-core">Morning Core</a>
         <a href="what-is-an-ria">What Is an RIA?</a>
@@ -118,7 +118,7 @@
       </div>
     </li>
     <li class="nav-dropdown">
-      <span style="font-family:var(--sans);font-size:10px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);cursor:default;display:flex;align-items:center;gap:5px;">Client Login <span style="font-size:8px;">▾</span></span>
+      <span tabindex="0" role="button" aria-haspopup="true" aria-expanded="false" style="font-family:var(--sans);font-size:10px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);cursor:default;display:flex;align-items:center;gap:5px;">Client Login <span style="font-size:8px;">▾</span></span>
       <div class="mega-menu">
         <div class="mega-cols">
           <div class="mega-col">
@@ -382,6 +382,26 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   });
 
+});
+</script>
+<script>
+document.querySelectorAll('.nav-dropdown').forEach(function(dd){
+  var trigger = dd.firstElementChild;
+  var menu = dd.querySelector('.dropdown-menu, .mega-menu');
+  if(!trigger || !menu) return;
+  trigger.addEventListener('focus', function(){ menu.style.display='block'; trigger.setAttribute('aria-expanded','true'); });
+  dd.addEventListener('focusout', function(e){
+    if(!dd.contains(e.relatedTarget)){ menu.style.display=''; trigger.setAttribute('aria-expanded','false'); }
+  });
+});
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Escape') return;
+  var dd = document.activeElement && document.activeElement.closest && document.activeElement.closest('.nav-dropdown');
+  if(!dd) return;
+  var trigger = dd.firstElementChild;
+  var menu = dd.querySelector('.dropdown-menu, .mega-menu');
+  if(menu) menu.style.display='';
+  if(trigger){ trigger.setAttribute('aria-expanded','false'); trigger.focus(); }
 });
 </script>
 </body>
