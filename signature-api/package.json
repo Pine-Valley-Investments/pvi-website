@@ -1,10 +1,17 @@
 {
   "name": "pvi-signature-api",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "PVI email signature API with Microsoft SSO validation",
+  "description": "PVI email signature lookup and Outlook add-in",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test"
+  },
+  "engines": { "node": "22.x" },
   "dependencies": {
-    "jsonwebtoken": "^9.0.0",
+    "@azure/msal-browser": "^3.26.1",
+    "esbuild": "^0.25.0",
+    "jsonwebtoken": "^9.0.2",
     "jwks-rsa": "^3.1.0"
   }
 }

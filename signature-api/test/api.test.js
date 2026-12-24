@@ -1,0 +1,99 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const crypto = require("node:crypto");
+const jwt = require("jsonwebtoken");
+const { createEmailReader } = require("../lib/token");
+const { createHandler } = require("../lib/handler");
+const { buildSignature, PVI_DISCLAIMER } = require("../lib/designs");
+
+const tenantId = "11111111-1111-1111-1111-111111111111";
+const clientId = "22222222-2222-2222-2222-222222222222";
+const keys = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+const other = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+const getKey = (_h, done) => done(null, keys.publicKey.export({ type: "spki", format: "pem" }));
+
+const good = {
+  iss: `https://login.microsoftonline.com/${tenantId}/v2.0`,
+  aud: clientId,
+  tid: tenantId,
+  scp: "access_as_user",
+  preferred_username: "Jane@Example.com",
+};
+const sign = (claims = {}, key = keys.privateKey, opts = {}) =>
+  jwt.sign({ ...good, ...claims }, key, { algorithm: "RS256", expiresIn: "5m", ...opts });
+
+const person = {
+  email: "jane@example.com", display_name: "Jane Doe, CFP®", title: "Advisor",
+  office_phone: "555-0100", cell_phone: "555-0199", show_cell: false, design: "pvi",
+  meeting_url: null, address: null,
+};
+
+async function call({ method = "GET", authorization, row = person } = {}) {
+  const looked = [];
+  const handler = createHandler({
+    readEmail: createEmailReader({ tenantId, clientId, getKey }),
+    lookup: async (email) => (looked.push(email), row),
+  });
+  const out = { headers: {}, looked };
+  const res = {
+    setHeader: (k, v) => (out.headers[k] = v),
+    status: (s) => ((out.status = s), res),
+    json: (b) => ((out.body = b), res),
+    end: () => res,
+  };
+  await handler({ method, headers: { authorization }, query: { email: "someone.else@example.com" } }, res);
+  return out;
+}
+
+test("a valid sign-in gets only that person's signature", async () => {
+  const r = await call({ authorization: `Bearer ${sign()}` });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.looked, ["jane@example.com"]);
+  assert.match(r.body.html, /Jane Doe, CFP®/);
+});
+
+const rejected = {
+  "wrong tenant": () => sign({ tid: "x" }),
+  "wrong issuer": () => sign({ iss: "https://login.microsoftonline.com/other/v2.0" }),
+  "token for another app": () => sign({ aud: "other" }),
+  "missing permission": () => sign({ scp: "User.Read" }),
+  "no email": () => sign({ preferred_username: undefined }),
+  "expired": () => sign({}, keys.privateKey, { expiresIn: -10 }),
+  "signed by someone else": () => sign({}, other.privateKey),
+  "unsigned": () => jwt.sign(good, null, { algorithm: "none" }),
+  "not a token": () => "abc",
+};
+for (const [name, make] of Object.entries(rejected)) {
+  test(`rejected: ${name}`, async () => {
+    const r = await call({ authorization: `Bearer ${make()}` });
+    assert.equal(r.status, 403);
+    assert.deepEqual(r.looked, []);
+    assert.equal(r.body.html, undefined);
+  });
+}
+
+test("no token is 401, other methods are 405, unlisted person is 404", async () => {
+  assert.equal((await call()).status, 401);
+  assert.equal((await call({ method: "POST", authorization: `Bearer ${sign()}` })).status, 405);
+  assert.equal((await call({ authorization: `Bearer ${sign()}`, row: null })).status, 404);
+});
+
+test("cell shows only when the person opted in", () => {
+  assert.doesNotMatch(buildSignature(person), /555-0199/);
+  assert.match(buildSignature({ ...person, show_cell: true }), /555-0199/);
+});
+
+test("meeting link and address", () => {
+  assert.doesNotMatch(buildSignature(person), /Schedule a meeting/);
+  assert.match(buildSignature({ ...person, meeting_url: "https://example.com/jane" }), /Schedule a meeting<\/b> <a href="https:\/\/example.com\/jane"/);
+  assert.doesNotMatch(buildSignature({ ...person, meeting_url: "javascript:alert(1)" }), /alert/);
+  assert.match(buildSignature({ ...person, address: "1 Test St" }), /1 Test St/);
+});
+
+test("values are escaped, disclaimer is always there, unknown designs fail", () => {
+  const html = buildSignature({ ...person, display_name: "<script>x</script>" });
+  assert.doesNotMatch(html, /<script>/);
+  assert.ok(html.includes(PVI_DISCLAIMER));
+  assert.throws(() => buildSignature({ ...person, design: "nope" }));
+  assert.throws(() => buildSignature({ ...person, design: "constructor" }));
+});
