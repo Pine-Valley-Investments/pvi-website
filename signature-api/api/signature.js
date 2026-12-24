@@ -1,44 +1,115 @@
 // PVI Email Signature API
-// Looks up the composing user's info from the staff_directory table
-// in Supabase and returns their branded signature HTML.
 //
-// Auth: service_role key only (stored in Vercel env vars).
-// The anon key has zero policies on staff_directory, so it can't read anything.
+// Security model:
+// 1. The Outlook add-in acquires an Office SSO token (Azure AD v2.0 ID token)
+// 2. This endpoint validates the token against Microsoft's JWKS
+// 3. Confirms the token is from the PVI Azure AD tenant
+// 4. Confirms the email in the token matches the requested email
+// 5. Only then queries staff_directory via Supabase service_role key
+//
+// Environment variables (Vercel, Production only):
+//   SUPABASE_URL
+//   SUPABASE_SERVICE_ROLE_KEY
+//   AZURE_TENANT_ID          — PVI's Azure AD tenant ID
+//   AZURE_CLIENT_ID          — The add-in's Azure AD app registration client ID
 
-const SUPABASE_URL = process.env.SUPABASE_URL || "https://avjwwygiuoyogblhmuiu.supabase.co";
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const jwt = require("jsonwebtoken");
+const jwksClient = require("jwks-rsa");
+
+const SUPABASE_URL = process.env.SUPABASE_URL || "";
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const AZURE_TENANT_ID = process.env.AZURE_TENANT_ID || "";
+const AZURE_CLIENT_ID = process.env.AZURE_CLIENT_ID || "";
+
+// Microsoft's JWKS endpoint for v2.0 tokens
+const client = jwksClient({
+  jwksUri: `https://login.microsoftonline.com/${AZURE_TENANT_ID || "common"}/discovery/v2.0/keys`,
+  cache: true,
+  cacheMaxAge: 86400000, // 24 hours
+});
+
+function getSigningKey(header, callback) {
+  client.getSigningKey(header.kid, (err, key) => {
+    if (err) return callback(err);
+    callback(null, key.getPublicKey());
+  });
+}
+
+async function validateToken(token) {
+  return new Promise((resolve, reject) => {
+    jwt.verify(
+      token,
+      getSigningKey,
+      {
+        algorithms: ["RS256"],
+        issuer: `https://login.microsoftonline.com/${AZURE_TENANT_ID}/v2.0`,
+        audience: AZURE_CLIENT_ID,
+      },
+      (err, decoded) => {
+        if (err) return reject(err);
+        resolve(decoded);
+      }
+    );
+  });
+}
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.setHeader("Content-Type", "application/json");
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
-  // Email passed as query param by the add-in: /api/signature?email=user@pvi.com
-  const email = (req.query.email || "").trim().toLowerCase();
+  // Require Authorization header with Bearer token
+  const authHeader = req.headers.authorization || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Missing authorization token" });
+  }
+  const token = authHeader.slice(7);
 
-  if (!email) {
-    // No email provided — return template with placeholders for preview
-    return res.status(200).json({ html: buildSignature({}) });
+  // Check server config
+  if (!SUPABASE_SERVICE_KEY || !AZURE_TENANT_ID || !AZURE_CLIENT_ID) {
+    return res.status(500).json({ error: "Server misconfigured" });
   }
 
-  if (!SUPABASE_SERVICE_KEY) {
-    return res.status(500).json({ error: "Server misconfigured: missing service key" });
-  }
-
+  // Validate the Microsoft SSO token
+  let claims;
   try {
-    // Query Supabase REST API with service_role key
+    claims = await validateToken(token);
+  } catch (err) {
+    return res.status(403).json({ error: "Invalid token" });
+  }
+
+  // Extract email from token claims
+  // Azure AD v2.0 tokens use "preferred_username" or "email"
+  const tokenEmail = (
+    claims.preferred_username || claims.email || claims.upn || ""
+  ).trim().toLowerCase();
+
+  if (!tokenEmail) {
+    return res.status(403).json({ error: "No email in token" });
+  }
+
+  // Optional: if email query param is provided, it must match the token
+  const requestedEmail = (req.query.email || "").trim().toLowerCase();
+  if (requestedEmail && requestedEmail !== tokenEmail) {
+    return res.status(403).json({ error: "Email mismatch" });
+  }
+
+  const email = requestedEmail || tokenEmail;
+
+  // Look up in Supabase
+  try {
     const url = `${SUPABASE_URL}/rest/v1/staff_directory?email=eq.${encodeURIComponent(email)}&select=display_name,title,office_phone,cell_phone,show_cell&limit=1`;
     const resp = await fetch(url, {
       headers: {
-        "apikey": SUPABASE_SERVICE_KEY,
-        "Authorization": `Bearer ${SUPABASE_SERVICE_KEY}`,
-        "Content-Type": "application/json"
-      }
+        apikey: SUPABASE_SERVICE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+        "Content-Type": "application/json",
+      },
     });
 
     if (!resp.ok) {
@@ -47,8 +118,8 @@ module.exports = async (req, res) => {
 
     const rows = await resp.json();
     if (!rows || rows.length === 0) {
-      // Unknown user — return template with just their email filled in
-      return res.status(200).json({ html: buildSignature({ email }) });
+      // User is authenticated but not in staff directory — return nothing
+      return res.status(404).json({ error: "User not in staff directory" });
     }
 
     const person = rows[0];
@@ -58,8 +129,8 @@ module.exports = async (req, res) => {
         title: person.title,
         phone: person.office_phone,
         mobile: person.show_cell ? person.cell_phone : null,
-        email: email
-      })
+        email: email,
+      }),
     });
   } catch (err) {
     return res.status(500).json({ error: "Internal error" });
@@ -67,13 +138,13 @@ module.exports = async (req, res) => {
 };
 
 function buildSignature({ displayName, title, phone, mobile, email }) {
-  const name = displayName || "{{displayName}}";
-  const jobTitle = title || "{{title}}";
-  const officePhone = phone || "{{phone}}";
+  const name = esc(displayName);
+  const jobTitle = esc(title);
+  const officePhone = esc(phone);
   const cellLine = mobile
     ? ` &nbsp;|&nbsp; <b>Mobile</b> ${esc(mobile)}`
     : "";
-  const emailAddr = email || "{{email}}";
+  const emailAddr = esc(email);
 
   return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#03213d;max-width:700px;">
   <tr>
@@ -83,12 +154,12 @@ function buildSignature({ displayName, title, phone, mobile, email }) {
       <img src="https://pvi-website.vercel.app/email-assets/usa-today-badge.png" alt="USA Today Best Financial Advisory Firms 2025" width="90" style="display:block;border:0;width:90px;height:auto;">
     </td>
     <td style="padding:0 0 0 14px;vertical-align:top;border-left:1px solid #babab9;">
-      <div style="font-size:18px;font-weight:bold;color:#03213d;line-height:1.3;">${esc(name)}</div>
-      <div style="font-size:14px;font-weight:bold;color:#294d6b;line-height:1.4;padding-top:2px;">${esc(jobTitle)}, Pine Valley Investments</div>
+      <div style="font-size:18px;font-weight:bold;color:#03213d;line-height:1.3;">${name}</div>
+      <div style="font-size:14px;font-weight:bold;color:#294d6b;line-height:1.4;padding-top:2px;">${jobTitle}, Pine Valley Investments</div>
       <div style="font-size:12px;color:#03213d;padding-top:12px;line-height:1.9;">
-        <b>Office</b> ${esc(officePhone)}${cellLine}<br>
+        <b>Office</b> ${officePhone}${cellLine}<br>
         <b>Website</b> <a href="https://www.pinevalleyinvestments.com" style="color:#03213d;text-decoration:none;">www.pinevalleyinvestments.com</a><br>
-        <b>Email</b> <a href="mailto:${esc(emailAddr)}" style="color:#03213d;text-decoration:none;">${esc(emailAddr)}</a><br>
+        <b>Email</b> <a href="mailto:${emailAddr}" style="color:#03213d;text-decoration:none;">${emailAddr}</a><br>
         <b>Address</b> 10 E Stow Rd, Suite 200, Marlton, NJ 08053
       </div>
     </td>
@@ -111,5 +182,5 @@ function buildSignature({ displayName, title, phone, mobile, email }) {
 
 function esc(s) {
   if (!s) return "";
-  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

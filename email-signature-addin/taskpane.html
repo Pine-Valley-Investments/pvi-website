@@ -20,39 +20,56 @@
   <div class="status" id="status"></div>
 
   <script>
+    const API_BASE = "%%API_BASE_URL%%";
+    let cachedToken = null;
+
     Office.onReady(async function() {
       try {
-        const resp = await fetch("https://pvi-website.vercel.app/api/signature");
-        const data = await resp.json();
-        document.getElementById("preview").innerHTML = data.html;
+        cachedToken = await Office.auth.getAccessToken({ allowSignInPrompt: true });
+        const email = Office.context.mailbox.userProfile.emailAddress;
+        const resp = await fetch(
+          API_BASE + "/api/signature?email=" + encodeURIComponent(email),
+          { headers: { "Authorization": "Bearer " + cachedToken } }
+        );
+        if (resp.ok) {
+          const data = await resp.json();
+          document.getElementById("preview").innerHTML = data.html;
+        } else {
+          document.getElementById("preview").textContent = "Could not load preview.";
+        }
       } catch(e) {
-        document.getElementById("preview").textContent = "Could not load preview.";
+        document.getElementById("preview").textContent = "Sign-in required to preview.";
       }
     });
 
-    function manualInsert() {
+    async function manualInsert() {
       const statusEl = document.getElementById("status");
-      fetch("https://pvi-website.vercel.app/api/signature")
-        .then(r => r.json())
-        .then(data => {
-          const sigBlock = '<br><div id="pvi-signature">' + data.html + '</div>';
-          Office.context.mailbox.item.body.setSignatureAsync(
-            sigBlock,
-            { coercionType: Office.CoercionType.Html },
-            function(result) {
-              if (result.status === Office.AsyncResultStatus.Failed) {
-                Office.context.mailbox.item.body.prependAsync(
-                  sigBlock,
-                  { coercionType: Office.CoercionType.Html },
-                  function() { statusEl.textContent = "Signature inserted."; }
-                );
-              } else {
-                statusEl.textContent = "Signature inserted.";
-              }
+      try {
+        const token = cachedToken || await Office.auth.getAccessToken({ allowSignInPrompt: true });
+        const email = Office.context.mailbox.userProfile.emailAddress;
+        const resp = await fetch(
+          API_BASE + "/api/signature?email=" + encodeURIComponent(email),
+          { headers: { "Authorization": "Bearer " + token } }
+        );
+        if (!resp.ok) { statusEl.textContent = "Could not load signature."; return; }
+        const data = await resp.json();
+        const sigBlock = '<br><div id="pvi-signature">' + data.html + '</div>';
+        Office.context.mailbox.item.body.setSignatureAsync(
+          sigBlock,
+          { coercionType: Office.CoercionType.Html },
+          function(result) {
+            if (result.status === Office.AsyncResultStatus.Failed) {
+              Office.context.mailbox.item.body.prependAsync(
+                sigBlock,
+                { coercionType: Office.CoercionType.Html },
+                function() { statusEl.textContent = "Signature inserted."; }
+              );
+            } else {
+              statusEl.textContent = "Signature inserted.";
             }
-          );
-        })
-        .catch(() => { statusEl.textContent = "Error inserting signature."; });
+          }
+        );
+      } catch(e) { statusEl.textContent = "Error: sign-in required."; }
     }
   </script>
 </body>

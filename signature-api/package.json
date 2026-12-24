@@ -1,0 +1,10 @@
+{
+  "name": "pvi-signature-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PVI email signature API with Microsoft SSO validation",
+  "dependencies": {
+    "jsonwebtoken": "^9.0.0",
+    "jwks-rsa": "^3.1.0"
+  }
+}
