@@ -1,18 +1,46 @@
-# PVI Email Signature API
+# PVI email signatures
 
-Serverless API that serves personalized Pine Valley Investments email signatures
-for the Outlook add-in. Authenticates requests via Microsoft Office SSO tokens.
+An Outlook add-in that puts each person's Pine Valley Investments signature on new messages, replies and forwards, plus the lookup it uses. Deployed as its own Vercel project with this folder as the root. It is separate from the public website.
 
-## Security
+## How it works
 
-- Requires a valid Azure AD v2.0 token from the PVI tenant
-- Token email must match the requested email
-- Staff data read via Supabase service_role key (Production env var only)
-- No data returned to unauthenticated or non-PVI requests
+1. Someone starts a message. Outlook runs `launchevent.js`.
+2. The add-in gets a Microsoft sign-in token for that person (nested app authentication, which works on Windows, Mac, web, iPhone and Android).
+3. `/api/signature` checks the token: signed by Microsoft, PVI tenant, this app, right permission. The email comes from the token, so nobody can ask for someone else's signature.
+4. It reads that one person from `staff_directory` and returns the finished signature.
 
-## Environment Variables (Vercel, Production only)
+If anything fails, nothing is inserted and Outlook shows a short note.
 
-- `SUPABASE_URL` — pvi-marketing-dashboard project URL
-- `SUPABASE_SERVICE_ROLE_KEY` — service role key (never in code)
-- `AZURE_TENANT_ID` — PVI's Azure AD tenant ID
-- `AZURE_CLIENT_ID` — The add-in's Azure AD app registration client ID
+## Settings (Vercel, Production)
+
+| Name | What it is | Secret? |
+|---|---|---|
+| `ADDIN_ORIGIN` | This project's web address, no trailing slash | No |
+| `AZURE_TENANT_ID` | PVI's Microsoft tenant ID | No |
+| `AZURE_CLIENT_ID` | ID of the "PVI Email Signature Add-in" app registration | No |
+| `SUPABASE_URL` | Marketing database address | No |
+| `SUPABASE_PUBLISHABLE_KEY` | Marketing database public key | No |
+| `SIGNATURE_LOOKUP_KEY` | From Supabase Vault, `signature_lookup_key` | **Yes** |
+
+Do not use the Supabase service role key here. The lookup key can only return one person's signature details.
+
+Vercel login protection must be off for the production address, or Outlook cannot load the add-in.
+
+## Microsoft app registration
+
+- Accounts in this organization only.
+- Redirect URI, type Single-page application: `brk-multihub://<this project's domain>`
+- Expose an API: Application ID URI `api://<client id>`, scope `access_as_user`.
+- Manifest: `requestedAccessTokenVersion` set to `2`.
+- API permissions: add `access_as_user` and grant admin consent, so nobody gets a prompt.
+
+## Everyday changes
+
+- People: edit rows in `staff_directory`. No deploy needed. A cell number shows only when `show_cell` is on. A blank `address` means the Marlton office.
+- Designs: add a function in `lib/designs.js` and put its name in the person's `design` column.
+- Compliance approves any change to the disclaimer, the badge or the ranking date first.
+- The images live in `/email-assets` on the website. Old emails keep pointing at them, so do not delete or rename them.
+
+## Build and test
+
+`npm test` runs the checks. `npm run build` writes the add-in to `public/`. The file to upload in the Microsoft 365 admin center is `https://<this project's domain>/manifest.xml`.

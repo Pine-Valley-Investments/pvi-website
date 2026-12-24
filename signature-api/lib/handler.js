@@ -1,0 +1,36 @@
+// GET /api/signature -> { html } for the signed-in person only.
+const { buildSignature } = require("./designs");
+
+function createHandler({ readEmail, lookup }) {
+  return async (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Authorization");
+    res.setHeader("Cache-Control", "no-store");
+
+    if (req.method === "OPTIONS") return res.status(204).end();
+    if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+
+    const auth = req.headers.authorization || "";
+    if (!auth.startsWith("Bearer ")) return res.status(401).json({ error: "Sign-in required" });
+
+    let email;
+    try {
+      email = await readEmail(auth.slice(7));
+    } catch (err) {
+      console.warn("Token rejected:", err.message);
+      return res.status(403).json({ error: "Not allowed" });
+    }
+
+    try {
+      const person = await lookup(email);
+      if (!person) return res.status(404).json({ error: "Not in the staff directory" });
+      return res.status(200).json({ html: buildSignature(person) });
+    } catch (err) {
+      console.error("Signature failed:", err.message);
+      return res.status(500).json({ error: "Could not build the signature" });
+    }
+  };
+}
+
+module.exports = { createHandler };
