@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const { createEmailReader } = require("../lib/token");
 const { createHandler } = require("../lib/handler");
-const { buildSignature, PVI_DISCLAIMER } = require("../lib/designs");
+const { buildSignature, DESIGNS, DISCLAIMERS } = require("../lib/designs");
 
 const tenantId = "11111111-1111-1111-1111-111111111111";
 const clientId = "22222222-2222-2222-2222-222222222222";
@@ -93,7 +93,22 @@ test("meeting link and address", () => {
 test("values are escaped, disclaimer is always there, unknown designs fail", () => {
   const html = buildSignature({ ...person, display_name: "<script>x</script>" });
   assert.doesNotMatch(html, /<script>/);
-  assert.ok(html.includes(PVI_DISCLAIMER));
   assert.throws(() => buildSignature({ ...person, design: "nope" }));
   assert.throws(() => buildSignature({ ...person, design: "constructor" }));
+});
+
+test("every design has its own disclaimer and branding, and hides the cell", () => {
+  assert.deepEqual(Object.keys(DESIGNS), Object.keys(DISCLAIMERS));
+  const html = Object.fromEntries(Object.keys(DESIGNS).map((design) => [design, buildSignature({ ...person, design })]));
+  for (const [design, text] of Object.entries(html)) {
+    assert.match(text, /This message \(including any attachments\) is confidential/, design);
+    assert.match(text, /Past performance does not guarantee future returns\./, design);
+    assert.doesNotMatch(text, /555-0199|undefined|null/, design);
+    // The badge and its required ranking line only ever appear together.
+    assert.equal(text.includes("usa-today-badge"), design === "pvi-usa-today", design);
+    assert.equal(text.includes("Ranking based on data as of 4/23/25"), design === "pvi-usa-today", design);
+    assert.equal(text.includes("Koleda Capital LLC is"), design === "pvi-koleda", design);
+    assert.equal(text.includes("Member FINRA/SIPC"), design === "pvi-alden", design);
+    assert.equal(text.includes("Braatz Wealth Advisors"), design === "bwa", design);
+  }
 });
