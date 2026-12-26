@@ -37,6 +37,7 @@ Vercel login protection must be off for the production address, or Outlook canno
 ## Everyday changes
 
 - People: edit rows in `staff_directory`. No deploy needed. A cell number shows only when `show_cell` is on. A blank `address` means the Marlton office.
+- Someone leaving: put their last day in `active_until`. They get no signature from the next day (US Eastern).
 - Designs: `pvi` (standard), `pvi-usa-today` (with badge), `pvi-koleda`, `pvi-alden` and `bwa` (Braatz Wealth Advisors). Put the name in the person's `design` column. To add one, add it and its disclaimer in `lib/designs.js`.
 - Compliance approves any change to the disclaimer, the badge or the ranking date first.
 - The images live in `/email-assets` on the website. Old emails keep pointing at them, so do not delete or rename them.
