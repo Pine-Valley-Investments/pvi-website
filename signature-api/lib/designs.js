@@ -35,12 +35,14 @@ const BWA_LOGO = img("bwa-logo.png", "Braatz Wealth Advisors", 64, 77);
 const DESIGNS = {
   pvi: (p) => layout(p, {
     logo: tree(77, 55),
+    logoWidth: 77,
     size: 10,
     heading: greyHeading(p, "Pine Valley Investments", 12),
     contact: labelled(p, " &nbsp;|&nbsp; "),
   }),
   "pvi-usa-today": (p) => layout(p, {
     logo: `${tree(65, 46)}<div style="height:4px;line-height:4px;font-size:1px;">&nbsp;</div>${BADGE}`,
+    logoWidth: 65,
     heading: `<div style="font-size:11px;font-weight:bold;color:#000000;line-height:1.3;">${esc(p.display_name)}</div>
       <div style="font-size:10px;font-weight:bold;color:#646464;line-height:1.3;">${esc(p.title)}<br>Pine Valley Investments</div>`,
     size: 10,
@@ -52,12 +54,14 @@ const DESIGNS = {
   "pvi-koleda": (p) => DESIGNS.pvi(p),
   "pvi-alden": (p) => layout(p, {
     logo: tree(90, 64),
+    logoWidth: 90,
     heading: barHeading(p),
     contact: labelled(p, " &nbsp;|&nbsp; "),
     divider: false,
   }),
   "pvi-upload": (p) => layout(p, {
     logo: tree(90, 64),
+    logoWidth: 90,
     heading: barHeading(p),
     contact: labelled(p, " &nbsp;|&nbsp; ", "Phone"),
     divider: false,
@@ -65,6 +69,7 @@ const DESIGNS = {
   }),
   bwa: (p) => layout(p, {
     logo: BWA_LOGO,
+    logoWidth: 64,
     size: 11,
     heading: greyHeading(p, "Braatz Wealth Advisors", 13),
     contact: [
@@ -85,14 +90,15 @@ function buildSignature(person) {
 
 // Full width up to 700px, so the disclaimer wraps in a narrow window instead of being cut off.
 // No percentage widths: Safari turns them into the copying screen's pixels, so a phone copy stays phone-width.
+// The logo sits in the middle of its column, with 14px on each side.
 // Tables and inline styles because classic Outlook for Windows ignores most CSS.
-function layout(p, { logo, heading, contact, size = 12, lineHeight = 1.9, divider = true, extra = "" }) {
+function layout(p, { logo, logoWidth, heading, contact, size = 12, lineHeight = 1.9, divider = true, extra = "" }) {
   return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;max-width:700px;">
   <tr>
-    <td width="104" style="width:104px;padding:0 14px 0 0;vertical-align:top;">
+    <td width="${logoWidth + 28}" align="center" style="width:${logoWidth + 28}px;padding:0;text-align:center;vertical-align:top;">
       ${logo}
     </td>
-    <td style="padding:0 0 0 14px;vertical-align:top;${divider ? "border-left:1px solid #babab9;" : ""}">
+    <td style="padding:0${divider ? " 0 0 14px" : ""};vertical-align:top;${divider ? "border-left:1px solid #babab9;" : ""}">
       ${heading}
       <div style="font-size:${size}px;color:#1a1a1a;padding-top:12px;line-height:${lineHeight};">
         ${contact.filter(Boolean).join("<br>\n        ")}
@@ -108,7 +114,7 @@ function layout(p, { logo, heading, contact, size = 12, lineHeight = 1.9, divide
     <td colspan="2" style="padding-top:12px;"><div style="border-top:1px solid #7a7a79;height:1px;line-height:1px;font-size:1px;">&nbsp;</div></td>
   </tr>
   <tr>
-    <td colspan="2" style="padding-top:4px;font-size:10px;line-height:1.2;color:#7a7a79;">${esc(DISCLAIMERS[p.design])}</td>
+    <td colspan="2" style="padding-top:4px;font-size:10px;line-height:1.2;color:#7a7a79;text-align:justify;">${esc(DISCLAIMERS[p.design])}</td>
   </tr>
 </table>`;
 }
@@ -139,7 +145,7 @@ function uploadButton(p) {
 
 function labelled(p, phoneSeparator, phoneLabel = "Office") {
   return [
-    [p.office_phone && `<b>${phoneLabel}</b> ${esc(p.office_phone)}`, mobile(p) && `<b>Mobile</b> ${mobile(p)}`].filter(Boolean).join(phoneSeparator),
+    [p.office_phone && `<b>${phoneLabel}</b>&nbsp;${esc(p.office_phone)}`, mobile(p) && `<b>Mobile</b>&nbsp;${mobile(p)}`].filter(Boolean).join(phoneSeparator),
     `<b>Website</b> ${link("https://www.pinevalleyinvestments.com", "www.pinevalleyinvestments.com")}`,
     `<b>Email</b> ${email(p)}`,
     `<b>Address</b> ${esc(p.address || MAIN_OFFICE)}`,
@@ -164,7 +170,7 @@ function link(href, text) {
 }
 
 function img(file, alt, width, height) {
-  return `<img src="${ASSETS}/${file}" alt="${alt}" width="${width}" height="${height}" style="display:block;border:0;width:${width}px;height:${height}px;">`;
+  return `<img src="${ASSETS}/${file}" alt="${alt}" width="${width}" height="${height}" style="display:block;margin:0 auto;border:0;width:${width}px;height:${height}px;">`;
 }
 
 function esc(value) {
