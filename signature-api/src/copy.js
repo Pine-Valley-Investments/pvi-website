@@ -33,7 +33,7 @@ async function start() {
   }
 
   const resp = await fetch("/api/signature", { headers: { Authorization: `Bearer ${token}` } });
-  if (resp.status === 404) return say("You are not on the signature list yet. Contact Mike Carter.");
+  if (resp.status === 404) return say("You are not on the signature list yet. Contact PVI marketing.");
   if (!resp.ok) throw new Error(`Signature lookup returned ${resp.status}`);
   el("signature").innerHTML = (await resp.json()).html;
   el("ready").hidden = false;
@@ -55,5 +55,5 @@ function copySignature() {
 el("copy").onclick = copySignature;
 start().catch((err) => {
   console.log(err);
-  say("Could not load your signature. Reload the page, then contact Mike Carter.");
+  say("Could not load your signature. Reload the page, then contact PVI marketing.");
 });
