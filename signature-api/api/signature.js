@@ -12,6 +12,7 @@ async function lookup(email) {
     method: "POST",
     headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ p_email: email, p_key: SIGNATURE_LOOKUP_KEY }),
+    signal: AbortSignal.timeout(5000),
   });
   if (!resp.ok) throw new Error(`lookup returned ${resp.status}`);
   return (await resp.json())[0] || null;
