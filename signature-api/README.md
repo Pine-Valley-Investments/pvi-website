@@ -36,9 +36,11 @@ Vercel login protection must be off for the production address, or Outlook canno
 
 ## Everyday changes
 
-- People: edit rows in `staff_directory`. No deploy needed. A cell number shows only when `show_cell` is on. A blank `address` means the Marlton office.
-- Someone leaving: put their last day in `active_until`. They get no signature from the next day (US Eastern).
-- Designs: `pvi` (standard), `pvi-usa-today` (with badge), `pvi-koleda`, `pvi-alden` and `bwa` (Braatz Wealth Advisors). Put the name in the person's `design` column. To add one, add it and its disclaimer in `lib/designs.js`.
+- People: edit the staff spreadsheet (PVI Marketing SharePoint). A daily job passes its rows to the database function `sync_staff_signatures`, which copies them into `staff_directory`. A row with a problem is reported and keeps its last good values. Nobody is ever deleted.
+- Cell numbers show for everyone who has one in the spreadsheet. A blank office phone means the main line.
+- Someone leaving: fill in their last day. They get no signature from the next day (US Eastern).
+- Designs: `pvi` (standard), `pvi-usa-today` (with badge), `pvi-usa-today-alden`, `pvi-koleda`, `pvi-alden`, `pvi-upload` (secure upload button), `bwa` (Braatz Wealth Advisors) and `bwa-alden`. To add one, add it and its disclaimer in `lib/designs.js`, then its spreadsheet name in `sync_staff_signatures`.
+- The upload button's address comes from the spreadsheet. Keep it out of this public repository.
 - Compliance approves any change to the disclaimer, the badge or the ranking date first.
 - The images live in `/email-assets` on the website. Old emails keep pointing at them, so do not delete or rename them.
 

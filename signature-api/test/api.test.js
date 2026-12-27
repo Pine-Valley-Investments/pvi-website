@@ -25,7 +25,7 @@ const sign = (claims = {}, key = keys.privateKey, opts = {}) =>
 const person = {
   email: "jane@example.com", display_name: "Jane Doe, CFP®", title: "Advisor",
   office_phone: "555-0100", cell_phone: "555-0199", show_cell: false, design: "pvi",
-  meeting_url: null, address: null,
+  meeting_url: null, address: null, upload_url: "https://example.com/upload",
 };
 
 async function call({ method = "GET", authorization, row = person } = {}) {
@@ -78,7 +78,7 @@ test("no token is 401, other methods are 405, unlisted person is 404", async () 
   assert.equal((await call({ authorization: `Bearer ${sign()}`, row: null })).status, 404);
 });
 
-test("cell shows only when the person opted in", () => {
+test("cell shows only when show_cell is on", () => {
   assert.doesNotMatch(buildSignature(person), /555-0199/);
   assert.match(buildSignature({ ...person, show_cell: true }), /555-0199/);
 });
@@ -105,10 +105,17 @@ test("every design has its own disclaimer and branding, and hides the cell", () 
     assert.match(text, /Past performance does not guarantee future returns\./, design);
     assert.doesNotMatch(text, /555-0199|undefined|null/, design);
     // The badge and its required ranking line only ever appear together.
-    assert.equal(text.includes("usa-today-badge"), design === "pvi-usa-today", design);
-    assert.equal(text.includes("Ranking based on data as of 4/23/25"), design === "pvi-usa-today", design);
+    assert.equal(text.includes("usa-today-badge"), design.startsWith("pvi-usa-today"), design);
+    assert.equal(text.includes("Ranking based on data as of 4/23/25"), design.startsWith("pvi-usa-today"), design);
     assert.equal(text.includes("Koleda Capital LLC is"), design === "pvi-koleda", design);
-    assert.equal(text.includes("Member FINRA/SIPC"), design === "pvi-alden", design);
-    assert.equal(text.includes("Braatz Wealth Advisors"), design === "bwa", design);
+    assert.equal(text.includes("Member FINRA/SIPC"), design.endsWith("-alden"), design);
+    assert.equal(text.includes("Braatz Wealth Advisors"), design.startsWith("bwa"), design);
+    assert.equal(text.includes("https://example.com/upload"), design === "pvi-upload", design);
+  }
+});
+
+test("the upload design fails without a real link", () => {
+  for (const upload_url of [null, "javascript:alert(1)"]) {
+    assert.throws(() => buildSignature({ ...person, design: "pvi-upload", upload_url }));
   }
 });
