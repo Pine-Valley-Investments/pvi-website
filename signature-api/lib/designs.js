@@ -9,16 +9,22 @@ const MAIN_OFFICE = "10 E Stow Rd, Suite 200, Marlton, NJ 08053";
 const BASE =
   "This message (including any attachments) is confidential and may be privileged. If you have received it by mistake please notify the sender by return e-mail and delete this message from your system. Any unauthorized use or dissemination of this message in whole or in part is strictly prohibited. Please note that e-mails are susceptible to change. Pine Valley Investments, LLC shall not be liable for the improper or incomplete transmission of the information contained in this communication nor for any delay in its receipt or damage to your system. Pine Valley Investments, LLC does not certify that the integrity of this communication has been maintained. Internet communications are not secure and subject to possible interception and data corruption, either accidentally or on purpose, and may contain viruses.The information contained herein is provided solely for general education and information purposes and therefore should not be considered complete, precise, or current. Many of the matters discussed are subject to detailed rules, regulations, and statutory provisions, which should be referred to for additional detail and are subject to changes that may not be reflected in these documents. No statement contained herein should be construed as a recommendation to buy or sell a security or any other financial instrument or to provide investment advice. Past performance does not guarantee future returns.";
 
+// The Alden template punctuates the base text slightly differently, so it is kept in full.
+const ALDEN =
+  "This message (including any attachments) is confidential and may be privileged. If you have received it by mistake, please notify the sender by return e-mail and delete this message from your system. Any unauthorized use or dissemination of this message in whole or in part is strictly prohibited. Please note that e-mails are susceptible to change. Pine Valley Investments, LLC shall not be liable for the improper or incomplete transmission of the information contained in this communication nor for any delay in its receipt or damage to your system. Pine Valley Investments, LLC does not certify that the integrity of this communication has been maintained. Internet communications are not secure and subject to possible interception and data corruption, either accidentally or on purpose, and may contain viruses. The information contained herein is provided solely for general education and information purposes and therefore should not be considered complete, precise, or current. Many of the matters discussed are subject to detailed rules, regulations, and statutory provisions, which should be referred to for additional detail and are subject to changes that may not be reflected in these documents. No statement contained herein should be construed as a recommendation to buy or sell a security or any other financial instrument or to provide investment advice. Past performance does not guarantee future returns. Securities offered through J. Alden Securities Inc. - Member FINRA/SIPC. Asset management services offered through Alden Capital Management, LLC and Alden Investment Advisors. Regulation Best Interest / Form CRS / Business Continuity Information / and other important information can be accessed through the Alden Investment Group's Investor Information Page.";
+const RANKING =
+  "Ranking based on data as of 4/23/25. Pine Valley Investments paid no compensation to participate in the survey. ";
+
 const DISCLAIMERS = {
   pvi: BASE,
-  "pvi-usa-today":
-    "Ranking based on data as of 4/23/25. Pine Valley Investments paid no compensation to participate in the survey. " + BASE,
+  "pvi-usa-today": RANKING + BASE,
+  "pvi-usa-today-alden": RANKING + ALDEN,
   "pvi-koleda":
     "Koleda Capital LLC is a tax, accounting, and business consulting firm. It is not affiliated with Pine Valley Investments, LLC, but certain members, managers, employees and agents are licensed with Pine Valley Investments, LLC. Investment advisory services provided by Pine Valley Investments, LLC. Any U.S. tax advice contained in the body of this email was not intended or written to be used, and cannot be used, by the recipient for the purpose of avoiding penalties that may be imposed under the Internal Revenue Code or applicable state or local tax law provisions. " + BASE,
-  // The Alden template punctuates the base text slightly differently, so it is kept in full.
-  "pvi-alden":
-    "This message (including any attachments) is confidential and may be privileged. If you have received it by mistake, please notify the sender by return e-mail and delete this message from your system. Any unauthorized use or dissemination of this message in whole or in part is strictly prohibited. Please note that e-mails are susceptible to change. Pine Valley Investments, LLC shall not be liable for the improper or incomplete transmission of the information contained in this communication nor for any delay in its receipt or damage to your system. Pine Valley Investments, LLC does not certify that the integrity of this communication has been maintained. Internet communications are not secure and subject to possible interception and data corruption, either accidentally or on purpose, and may contain viruses. The information contained herein is provided solely for general education and information purposes and therefore should not be considered complete, precise, or current. Many of the matters discussed are subject to detailed rules, regulations, and statutory provisions, which should be referred to for additional detail and are subject to changes that may not be reflected in these documents. No statement contained herein should be construed as a recommendation to buy or sell a security or any other financial instrument or to provide investment advice. Past performance does not guarantee future returns. Securities offered through J. Alden Securities Inc. - Member FINRA/SIPC. Asset management services offered through Alden Capital Management, LLC and Alden Investment Advisors. Regulation Best Interest / Form CRS / Business Continuity Information / and other important information can be accessed through the Alden Investment Group's Investor Information Page.",
+  "pvi-alden": ALDEN,
+  "pvi-upload": BASE,
   bwa: BASE,
+  "bwa-alden": ALDEN,
 };
 
 const TREE = img("pvi-tree-logo.png", "Pine Valley Investments", 90, 64);
@@ -38,14 +44,20 @@ const DESIGNS = {
     contact: labelled(p, "<br>"),
     divider: false,
   }),
+  "pvi-usa-today-alden": (p) => DESIGNS["pvi-usa-today"](p),
   "pvi-koleda": (p) => DESIGNS.pvi(p),
   "pvi-alden": (p) => layout(p, {
     logo: TREE,
-    heading: `<div style="font-size:12px;font-weight:bold;color:#1a1a2e;line-height:1.6;">${esc(p.display_name)}</div>
-      <div style="font-size:12px;color:#4a4a4a;line-height:1.6;">${esc(p.title)} at Pine Valley Investments</div>
-      <div style="margin-top:12px;width:290px;height:4px;line-height:4px;font-size:1px;background-color:#1a1a2e;">&nbsp;</div>`,
+    heading: barHeading(p),
     contact: labelled(p, " &nbsp;|&nbsp; "),
     divider: false,
+  }),
+  "pvi-upload": (p) => layout(p, {
+    logo: TREE,
+    heading: barHeading(p),
+    contact: labelled(p, " &nbsp;|&nbsp; ", "Phone"),
+    divider: false,
+    extra: uploadButton(p),
   }),
   bwa: (p) => layout(p, {
     logo: BWA_LOGO,
@@ -57,6 +69,7 @@ const DESIGNS = {
       meeting(p) && `<b>Schedule a meeting</b> ${meeting(p)}`,
     ],
   }),
+  "bwa-alden": (p) => DESIGNS.bwa(p),
 };
 
 function buildSignature(person) {
@@ -66,7 +79,7 @@ function buildSignature(person) {
 }
 
 // Tables and inline styles because classic Outlook for Windows ignores most CSS.
-function layout(p, { logo, heading, contact, divider = true }) {
+function layout(p, { logo, heading, contact, divider = true, extra = "" }) {
   return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;width:700px;max-width:700px;" width="700">
   <tr>
     <td width="104" style="width:104px;padding:0 14px 0 0;vertical-align:top;">
@@ -78,7 +91,7 @@ function layout(p, { logo, heading, contact, divider = true }) {
         ${contact.filter(Boolean).join("<br>\n        ")}
       </div>
     </td>
-  </tr>
+  </tr>${extra}
   <tr>
     <td colspan="2" style="padding-top:8px;font-size:12px;color:#1a1a1a;">
       <img src="${ASSETS}/envelope-icon.png" alt="" width="16" height="16" style="vertical-align:middle;border:0;width:16px;height:16px;"> <b>Subscribe to our newsletter |</b> ${link("https://www.pinevalleyinvestments.com/morning-core", "The Morning CORE - Charts, Observations, Reads, Etc.")}
@@ -98,9 +111,28 @@ function greyHeading(p, firm) {
       <div style="font-size:13px;font-weight:bold;color:#646464;line-height:1.4;padding-top:4px;">${esc(p.title)}, ${firm}</div>`;
 }
 
-function labelled(p, phoneSeparator) {
+function barHeading(p) {
+  return `<div style="font-size:12px;font-weight:bold;color:#1a1a2e;line-height:1.6;">${esc(p.display_name)}</div>
+      <div style="font-size:12px;color:#4a4a4a;line-height:1.6;">${esc(p.title)} at Pine Valley Investments</div>
+      <div style="margin-top:12px;width:290px;height:4px;line-height:4px;font-size:1px;background-color:#1a1a2e;">&nbsp;</div>`;
+}
+
+// The upload address comes from the staff list. It is not kept in this public repository.
+function uploadButton(p) {
+  if (!/^https:\/\//.test(p.upload_url || "")) throw new Error("this design needs an upload link");
+  return `
+  <tr>
+    <td colspan="2" style="padding:14px 0 6px 0;">
+      <table cellpadding="0" cellspacing="0" border="0"><tr>
+        <td bgcolor="#333333" style="background-color:#333333;border-radius:20px;padding:11px 16px;"><a href="${esc(p.upload_url)}" style="font-size:13px;font-weight:bold;color:#ffffff;text-decoration:none;white-space:nowrap;">Click here to securely upload files. &nbsp;&gt;</a></td>
+      </tr></table>
+    </td>
+  </tr>`;
+}
+
+function labelled(p, phoneSeparator, phoneLabel = "Office") {
   return [
-    [p.office_phone && `<b>Office</b> ${esc(p.office_phone)}`, mobile(p) && `<b>Mobile</b> ${mobile(p)}`].filter(Boolean).join(phoneSeparator),
+    [p.office_phone && `<b>${phoneLabel}</b> ${esc(p.office_phone)}`, mobile(p) && `<b>Mobile</b> ${mobile(p)}`].filter(Boolean).join(phoneSeparator),
     `<b>Website</b> ${link("https://www.pinevalleyinvestments.com", "www.pinevalleyinvestments.com")}`,
     `<b>Email</b> ${email(p)}`,
     `<b>Address</b> ${esc(p.address || MAIN_OFFICE)}`,
