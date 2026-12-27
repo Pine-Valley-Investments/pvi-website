@@ -15,7 +15,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, ".well-known"), { recursive: true });
 
 esbuild.buildSync({
-  entryPoints: [path.join(src, "launchevent.js"), path.join(src, "taskpane.js")],
+  entryPoints: [path.join(src, "launchevent.js"), path.join(src, "taskpane.js"), path.join(src, "copy.js")],
   outdir: out,
   bundle: true,
   minify: true,
@@ -29,7 +29,7 @@ esbuild.buildSync({
 });
 
 fs.cpSync(path.join(src, "icons"), path.join(out, "icons"), { recursive: true });
-for (const page of ["launchevent.html", "taskpane.html"]) fs.copyFileSync(path.join(src, page), path.join(out, page));
+for (const page of ["launchevent.html", "taskpane.html", "index.html"]) fs.copyFileSync(path.join(src, page), path.join(out, page));
 fs.writeFileSync(
   path.join(out, "manifest.xml"),
   fs.readFileSync(path.join(src, "manifest.xml"), "utf8").replaceAll("__ORIGIN__", ADDIN_ORIGIN)
