@@ -27,33 +27,37 @@ const DISCLAIMERS = {
   "bwa-alden": ALDEN,
 };
 
-const TREE = img("pvi-tree-logo.png", "Pine Valley Investments", 90, 64);
-const BADGE = img("usa-today-badge.png", "USA Today Best Financial Advisory Firms 2025", 90, 64);
+const tree = (width, height) => img("pvi-tree-logo.png", "Pine Valley Investments", width, height);
+const BADGE = img("usa-today-badge.png", "USA Today Best Financial Advisory Firms 2025", 65, 46);
 const BWA_LOGO = img("bwa-logo.png", "Braatz Wealth Advisors", 64, 77);
 
+// Text and logo sizes were measured from the WiseStamp signatures each design replaces.
 const DESIGNS = {
   pvi: (p) => layout(p, {
-    logo: TREE,
-    heading: greyHeading(p, "Pine Valley Investments"),
+    logo: tree(77, 55),
+    size: 10,
+    heading: greyHeading(p, "Pine Valley Investments", 12),
     contact: labelled(p, " &nbsp;|&nbsp; "),
   }),
   "pvi-usa-today": (p) => layout(p, {
-    logo: `${TREE}<div style="height:4px;line-height:4px;font-size:1px;">&nbsp;</div>${BADGE}`,
-    heading: `<div style="font-size:14px;font-weight:bold;color:#000000;line-height:1.4;">${esc(p.display_name)}</div>
-      <div style="font-size:12px;font-weight:bold;color:#646464;line-height:1.7;">${esc(p.title)}<br>Pine Valley Investments</div>`,
+    logo: `${tree(65, 46)}<div style="height:4px;line-height:4px;font-size:1px;">&nbsp;</div>${BADGE}`,
+    heading: `<div style="font-size:11px;font-weight:bold;color:#000000;line-height:1.3;">${esc(p.display_name)}</div>
+      <div style="font-size:10px;font-weight:bold;color:#646464;line-height:1.3;">${esc(p.title)}<br>Pine Valley Investments</div>`,
+    size: 10,
+    lineHeight: 2.1,
     contact: labelled(p, "<br>"),
     divider: false,
   }),
   "pvi-usa-today-alden": (p) => DESIGNS["pvi-usa-today"](p),
   "pvi-koleda": (p) => DESIGNS.pvi(p),
   "pvi-alden": (p) => layout(p, {
-    logo: TREE,
+    logo: tree(90, 64),
     heading: barHeading(p),
     contact: labelled(p, " &nbsp;|&nbsp; "),
     divider: false,
   }),
   "pvi-upload": (p) => layout(p, {
-    logo: TREE,
+    logo: tree(90, 64),
     heading: barHeading(p),
     contact: labelled(p, " &nbsp;|&nbsp; ", "Phone"),
     divider: false,
@@ -61,7 +65,8 @@ const DESIGNS = {
   }),
   bwa: (p) => layout(p, {
     logo: BWA_LOGO,
-    heading: greyHeading(p, "Braatz Wealth Advisors"),
+    size: 11,
+    heading: greyHeading(p, "Braatz Wealth Advisors", 13),
     contact: [
       [mobile(p), esc(p.office_phone), email(p)].filter(Boolean).join(" &nbsp;|&nbsp; "),
       link("https://www.braatzwealthadvisors.com", "www.braatzwealthadvisors.com"),
@@ -78,22 +83,23 @@ function buildSignature(person) {
   return design(person);
 }
 
+// Full width up to 700px, so the disclaimer wraps in a narrow window instead of being cut off.
 // Tables and inline styles because classic Outlook for Windows ignores most CSS.
-function layout(p, { logo, heading, contact, divider = true, extra = "" }) {
-  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;width:700px;max-width:700px;" width="700">
+function layout(p, { logo, heading, contact, size = 12, lineHeight = 1.9, divider = true, extra = "" }) {
+  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;width:100%;max-width:700px;" width="100%">
   <tr>
     <td width="104" style="width:104px;padding:0 14px 0 0;vertical-align:top;">
       ${logo}
     </td>
     <td style="padding:0 0 0 14px;vertical-align:top;${divider ? "border-left:1px solid #babab9;" : ""}">
       ${heading}
-      <div style="font-size:12px;color:#1a1a1a;padding-top:12px;line-height:1.9;">
+      <div style="font-size:${size}px;color:#1a1a1a;padding-top:12px;line-height:${lineHeight};">
         ${contact.filter(Boolean).join("<br>\n        ")}
       </div>
     </td>
   </tr>${extra}
   <tr>
-    <td colspan="2" style="padding-top:8px;font-size:12px;color:#1a1a1a;">
+    <td colspan="2" style="padding-top:8px;font-size:${Math.min(size + 1, 12)}px;color:#1a1a1a;">
       <img src="${ASSETS}/envelope-icon.png" alt="" width="16" height="16" style="vertical-align:middle;border:0;width:16px;height:16px;"> <b>Subscribe to our newsletter |</b> ${link("https://www.pinevalleyinvestments.com/morning-core", "The Morning CORE - Charts, Observations, Reads, Etc.")}
     </td>
   </tr>
@@ -101,20 +107,20 @@ function layout(p, { logo, heading, contact, divider = true, extra = "" }) {
     <td colspan="2" style="padding-top:12px;"><div style="border-top:1px solid #7a7a79;height:1px;line-height:1px;font-size:1px;">&nbsp;</div></td>
   </tr>
   <tr>
-    <td colspan="2" style="padding-top:4px;font-size:10px;line-height:1.3;color:#7a7a79;">${esc(DISCLAIMERS[p.design])}</td>
+    <td colspan="2" style="padding-top:4px;font-size:10px;line-height:1.2;color:#7a7a79;">${esc(DISCLAIMERS[p.design])}</td>
   </tr>
 </table>`;
 }
 
-function greyHeading(p, firm) {
-  return `<div style="font-size:16px;font-weight:bold;color:#646464;line-height:1.3;">${esc(p.display_name)}</div>
-      <div style="font-size:13px;font-weight:bold;color:#646464;line-height:1.4;padding-top:4px;">${esc(p.title)}, ${firm}</div>`;
+function greyHeading(p, firm, titleSize) {
+  return `<div style="font-size:15px;font-weight:bold;color:#646464;line-height:1.3;">${esc(p.display_name)}</div>
+      <div style="font-size:${titleSize}px;font-weight:bold;color:#646464;line-height:1.4;padding-top:4px;">${esc(p.title)}, ${firm}</div>`;
 }
 
 function barHeading(p) {
   return `<div style="font-size:12px;font-weight:bold;color:#1a1a2e;line-height:1.6;">${esc(p.display_name)}</div>
       <div style="font-size:12px;color:#4a4a4a;line-height:1.6;">${esc(p.title)} at Pine Valley Investments</div>
-      <div style="margin-top:12px;width:290px;height:4px;line-height:4px;font-size:1px;background-color:#1a1a2e;">&nbsp;</div>`;
+      <div style="margin-top:12px;width:100%;max-width:290px;height:4px;line-height:4px;font-size:1px;background-color:#1a1a2e;">&nbsp;</div>`;
 }
 
 // The upload address comes from the staff list. It is not kept in this public repository.
@@ -149,7 +155,7 @@ function email(p) {
 }
 
 function meeting(p) {
-  return /^https:\/\//.test(p.meeting_url || "") ? link(p.meeting_url, p.meeting_url) : "";
+  return /^https:\/\//.test(p.meeting_url || "") ? link(p.meeting_url, p.meeting_url.replace("https://", "")) : "";
 }
 
 function link(href, text) {
