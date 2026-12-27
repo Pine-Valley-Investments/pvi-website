@@ -84,9 +84,10 @@ function buildSignature(person) {
 }
 
 // Full width up to 700px, so the disclaimer wraps in a narrow window instead of being cut off.
+// No percentage widths: Safari turns them into the copying screen's pixels, so a phone copy stays phone-width.
 // Tables and inline styles because classic Outlook for Windows ignores most CSS.
 function layout(p, { logo, heading, contact, size = 12, lineHeight = 1.9, divider = true, extra = "" }) {
-  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;width:100%;max-width:700px;" width="100%">
+  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;max-width:700px;">
   <tr>
     <td width="104" style="width:104px;padding:0 14px 0 0;vertical-align:top;">
       ${logo}
@@ -120,7 +121,7 @@ function greyHeading(p, firm, titleSize) {
 function barHeading(p) {
   return `<div style="font-size:12px;font-weight:bold;color:#1a1a2e;line-height:1.6;">${esc(p.display_name)}</div>
       <div style="font-size:12px;color:#4a4a4a;line-height:1.6;">${esc(p.title)} at Pine Valley Investments</div>
-      <div style="margin-top:12px;width:100%;max-width:290px;height:4px;line-height:4px;font-size:1px;background-color:#1a1a2e;">&nbsp;</div>`;
+      <div style="margin-top:12px;max-width:290px;height:4px;line-height:4px;font-size:1px;background-color:#1a1a2e;">&nbsp;</div>`;
 }
 
 // The upload address comes from the staff list. It is not kept in this public repository.
