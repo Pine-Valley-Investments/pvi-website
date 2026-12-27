@@ -41,13 +41,16 @@ async function start() {
 }
 
 // Copies what is on screen, the way a person would select and copy it. Mail keeps the layout and pictures this way.
+// It is laid out wide while copying, because Safari drops the space where a line wraps on a phone.
 function copySignature() {
+  el("signature").style.width = "760px";
   const range = document.createRange();
   range.selectNodeContents(el("signature"));
   const selection = window.getSelection();
   selection.removeAllRanges();
   selection.addRange(range);
   const copied = document.execCommand("copy");
+  el("signature").style.width = "";
   if (copied) selection.removeAllRanges();
   say(copied ? "Copied. Now paste it into your mail settings." : "Your browser blocked the copy. The signature is selected, so copy it yourself.");
 }

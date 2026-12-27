@@ -16,3 +16,7 @@ test("the page has every element its script uses, and hides the signature until 
 test("the page is not part of the add-in file", () => {
   assert.doesNotMatch(src("manifest.xml"), /index\.html|copy\.js/);
 });
+
+test("designs use no percentage widths, which a phone copy would freeze at phone width", () => {
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "lib", "designs.js"), "utf8"), /width[:=]"?\d+%/);
+});
