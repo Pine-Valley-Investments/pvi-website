@@ -1,5 +1,6 @@
 // The page for people on Apple Mail, which cannot run Outlook add-ins: sign in, copy, paste.
-import { createStandardPublicClientApplication, InteractionRequiredAuthError } from "@azure/msal-browser";
+import { createStandardPublicClientApplication } from "@azure/msal-browser";
+import { inTime, lookupSignature } from "./lookup";
 
 const REQUEST = { scopes: [`api://${__CLIENT_ID__}/access_as_user`] };
 const el = (id) => document.getElementById(id);
@@ -25,17 +26,14 @@ async function start() {
     const account = app.getAllAccounts()[0];
     if (!account) return askToSignIn(app);
     try {
-      token = (await app.acquireTokenSilent({ ...REQUEST, account })).accessToken;
+      token = (await inTime(app.acquireTokenSilent({ ...REQUEST, account }), "Sign-in")).accessToken;
     } catch (err) {
-      if (err instanceof InteractionRequiredAuthError) return askToSignIn(app);
-      throw err;
+      // Safari can block the silent renewal in several ways. Signing in again fixes all of them.
+      return askToSignIn(app);
     }
   }
 
-  const resp = await fetch("/api/signature", { headers: { Authorization: `Bearer ${token}` } });
-  if (resp.status === 404) return say("You are not on the signature list yet. Contact PVI marketing.");
-  if (!resp.ok) throw new Error(`Signature lookup returned ${resp.status}`);
-  el("signature").innerHTML = (await resp.json()).html;
+  el("signature").innerHTML = await lookupSignature("/api/signature", token);
   el("ready").hidden = false;
   say("");
 }
@@ -58,5 +56,5 @@ function copySignature() {
 el("copy").onclick = copySignature;
 start().catch((err) => {
   console.log(err);
-  say("Could not load your signature. Reload the page, then contact PVI marketing.");
+  say(err.notListed ? "You are not on the signature list yet. Contact PVI marketing." : "Could not load your signature. Reload the page, then contact PVI marketing.");
 });

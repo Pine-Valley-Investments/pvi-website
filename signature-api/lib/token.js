@@ -10,6 +10,7 @@ function microsoftKeys(tenantId) {
     cache: true,
     cacheMaxAge: 24 * 60 * 60 * 1000,
     rateLimit: true,
+    timeout: 5000,
   });
   return (header, done) =>
     client.getSigningKey(header.kid, (err, key) => (err ? done(err) : done(null, key.getPublicKey())));

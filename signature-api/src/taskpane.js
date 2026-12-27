@@ -6,6 +6,7 @@ Office.onReady(() => {
   const button = document.getElementById("insert");
   const status = document.getElementById("status");
   let html;
+  const explain = (err, otherwise) => (err && err.notListed ? "You are not on the signature list. Contact PVI marketing." : otherwise);
 
   async function load() {
     html = await fetchSignature({ allowPrompt: true });
@@ -21,7 +22,7 @@ Office.onReady(() => {
       status.textContent = "Signature added.";
     } catch (err) {
       console.log(err);
-      status.textContent = "Could not add your signature. Try again, then contact IT.";
+      status.textContent = explain(err, "Could not add your signature. Try again, then contact PVI marketing.");
     } finally {
       button.disabled = false;
     }
@@ -29,6 +30,6 @@ Office.onReady(() => {
 
   load().catch((err) => {
     console.log(err);
-    preview.textContent = "Could not load your signature.";
+    preview.textContent = explain(err, "Could not load your signature.");
   });
 });

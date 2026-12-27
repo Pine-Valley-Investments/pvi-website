@@ -9,6 +9,7 @@ async function onNewMessageCompose(event) {
     await insertSignature(await fetchSignature({ allowPrompt: false }));
   } catch (err) {
     console.log("PVI signature not added: " + (err && err.message));
+    if (err && err.notListed) return; // Set to "No signature", or left. No note on every message.
     try {
       Office.context.mailbox.item.notificationMessages.addAsync("pvi_signature", {
         type: "informationalMessage",
