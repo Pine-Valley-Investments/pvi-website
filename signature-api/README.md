@@ -11,6 +11,16 @@ An Outlook add-in that puts each person's Pine Valley Investments signature on n
 
 If anything fails, nothing is inserted and Outlook shows a short note.
 
+### Apple Mail
+
+Apple Mail cannot run Outlook add-ins. Those people open `https://<this project's domain>/`, sign in with their PVI account, copy their signature and paste it into Mail's settings. The page uses the same sign-in check and lookup as the add-in. A pasted signature does not update by itself, so when someone's details or the disclaimer change, they must copy it again.
+
+| Where people write email | How the signature gets there |
+|---|---|
+| Outlook on Windows, Mac, iPhone, Android or in a browser | By itself |
+| Apple Mail on Mac, iPhone or iPad | Copied once from the page |
+| Other Android mail apps | Not supported. Use the Outlook app |
+
 ## Settings (Vercel, Production)
 
 | Name | What it is | Secret? |
@@ -29,7 +39,7 @@ Vercel login protection must be off for the production address, or Outlook canno
 ## Microsoft app registration
 
 - Accounts in this organization only.
-- Redirect URI, type Single-page application: `brk-multihub://<this project's domain>`
+- Redirect URI, type Single-page application: `brk-multihub://<this project's domain>` for the add-in, and `https://<this project's domain>/` for the Apple Mail page.
 - Expose an API: Application ID URI `api://<client id>`, scope `access_as_user`.
 - Manifest: `requestedAccessTokenVersion` set to `2`.
 - API permissions: add `access_as_user` and grant admin consent, so nobody gets a prompt.

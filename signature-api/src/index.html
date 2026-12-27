@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your PVI signature</title>
+  <link rel="icon" href="/icons/icon-32.png">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f5f6; color: #03213d; line-height: 1.5; }
+    main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 16px; margin: 24px 0 8px; }
+    p { margin: 0 0 12px; }
+    #card { background: #fff; border: 1px solid #d5d8da; border-radius: 6px; padding: 16px; margin: 16px 0; overflow-x: auto; }
+    button { background: #294d6b; color: #fff; border: 0; border-radius: 4px; padding: 14px 20px; font-size: 16px; width: 100%; cursor: pointer; }
+    button:hover { background: #03213d; }
+    button:disabled { opacity: .6; }
+    #status { min-height: 24px; margin-top: 8px; text-align: center; font-weight: bold; }
+    details { background: #fff; border: 1px solid #d5d8da; border-radius: 6px; padding: 12px 16px; margin-bottom: 8px; }
+    summary { font-weight: bold; cursor: pointer; }
+    ol { padding-left: 20px; margin: 8px 0 0; }
+    li { margin-bottom: 6px; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Your PVI signature</h1>
+    <p>Use this page for Apple Mail. Outlook adds your signature by itself.</p>
+    <button id="signin" type="button" hidden>Sign in with your PVI account</button>
+    <section id="ready" hidden>
+      <div id="card"><div id="signature"></div></div>
+      <button id="copy" type="button">Copy signature</button>
+    </section>
+    <div id="status" role="status">Loading...</div>
+    <h2>How to add it</h2>
+    <details>
+      <summary>Apple Mail on a Mac</summary>
+      <ol>
+        <li>Open this page on the Mac and copy your signature.</li>
+        <li>In Mail, open the Mail menu, then Settings, then Signatures.</li>
+        <li>Pick your PVI account and click the plus button.</li>
+        <li>Turn off "Always match my default message font".</li>
+        <li>Delete the sample text and paste. Pictures may not show in this box. They show in your emails.</li>
+        <li>Under "Choose Signature", pick the new one.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Apple Mail on an iPhone or iPad</summary>
+      <ol>
+        <li>Open this page on the phone and copy your signature.</li>
+        <li>Open Settings, then Apps, then Mail, then Signature.</li>
+        <li>If you have more than one account, choose "Per Account".</li>
+        <li>Clear the box for your PVI account and paste.</li>
+        <li>If the look changes, shake the phone and tap Undo.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Android</summary>
+      <p>Use the Outlook app. It adds your signature by itself. Other Android mail apps may not keep the logo and layout.</p>
+    </details>
+    <h2>If your details change</h2>
+    <p>A pasted signature does not update by itself. Come back here, copy it again and replace the old one.</p>
+  </main>
+  <script src="/copy.js"></script>
+</body>
+</html>

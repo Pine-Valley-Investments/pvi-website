@@ -1,0 +1,18 @@
+// Checks the Apple Mail page: asks for sign-in first and shows nothing until then.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const src = (f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8");
+
+test("the page has every element its script uses, and hides the signature until sign-in", () => {
+  const html = src("index.html");
+  for (const [, id] of src("copy.js").matchAll(/el\("([^"]+)"\)/g)) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /<section id="ready" hidden>/);
+  assert.match(html, /<div id="signature"><\/div>/);
+});
+
+test("the page is not part of the add-in file", () => {
+  assert.doesNotMatch(src("manifest.xml"), /index\.html|copy\.js/);
+});
