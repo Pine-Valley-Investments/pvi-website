@@ -26,8 +26,8 @@ test("every file the manifest points at exists", () => {
 });
 
 // Runs the automatic insert once. `replies` is what the lookup answers, in order. Without `signedIn`, there is no Microsoft sign-in.
-async function compose({ signedIn = true, silent = false, replies = [], fast = false, classic = false }) {
-  const seen = { html: null, note: null, clientOff: false, starts: 0, lookups: [] };
+async function compose({ signedIn = true, silent = false, replies = [], classic = false, after = () => {} }) {
+  const seen = { html: null, note: null, clientOff: false, starts: 0, inserts: 0, lookups: [] };
   let handler;
   const listeners = [];
   const ok = (cb) => cb({ status: "succeeded" });
@@ -37,14 +37,14 @@ async function compose({ signedIn = true, silent = false, replies = [], fast = f
     AsyncResultStatus: { Failed: "failed" },
     CoercionType: { Html: "html" },
     context: { mailbox: { item: {
-      body: { setSignatureAsync: (html, _o, cb) => { seen.html = html; ok(cb); } },
+      body: { setSignatureAsync: (html, _o, cb) => { seen.html = html; seen.inserts++; ok(cb); after(seen); } },
       disableClientSignatureAsync: (cb) => { seen.clientOff = true; ok(cb); },
       notificationMessages: { addAsync: (_k, n) => { seen.note = n; } },
     } } },
   };
   const g = {
     Office, console: { log() {} }, clearTimeout, URL, TextEncoder, TextDecoder, crypto, performance, btoa, atob,
-    setTimeout: (fn, ms) => setTimeout(fn, fast ? ms / 100 : ms),
+    setTimeout: (fn, ms) => setTimeout(fn, ms / 100),
     fetch: async (url, opts) => {
       if (url.includes("from=auto-start")) { seen.starts++; throw new Error("offline"); }
       seen.lookups.push([url, opts.headers.Authorization]);
@@ -94,6 +94,13 @@ test("a new message gets the signature, once, and Outlook's own is turned off", 
   assert.equal(seen.starts, 1);
 });
 
+test("a signature tool that replaces ours a moment later does not win", async () => {
+  const other = (seen) => { if (seen.inserts === 1) setTimeout(() => { seen.html = "<b>Other tool</b>"; }, 5); };
+  const seen = await compose({ replies: [good], after: other });
+  assert.equal(seen.html, "<b>Jane</b>");
+  assert.equal(seen.lookups.length, 1);
+});
+
 test("it works in classic Outlook for Windows too", async () => {
   assert.equal((await compose({ classic: true, replies: [good] })).html, "<b>Jane</b>");
 });
@@ -104,7 +111,7 @@ test("one failed lookup is tried again", async () => {
 
 for (const [name, setup] of Object.entries({
   "no sign-in": { signedIn: false },
-  "a sign-in that never answers": { silent: true, fast: true },
+  "a sign-in that never answers": { silent: true },
   "a lookup that keeps failing": { replies: [{ status: 500 }, { status: 500 }] },
 })) {
   test(`${name} adds nothing, shows a note and lets the message go on`, async () => {
