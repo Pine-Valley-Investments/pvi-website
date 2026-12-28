@@ -26,7 +26,7 @@ test("every file the manifest points at exists", () => {
 });
 
 // Runs the automatic insert once. `replies` is what the lookup answers, in order. Without `signedIn`, there is no Microsoft sign-in.
-async function compose({ signedIn = true, silent = false, replies = [], classic = false, after = () => {} }) {
+async function compose({ signedIn = true, silent = false, replies = [], classic = false, plainText = false, after = () => {} }) {
   const seen = { html: null, note: null, clientOff: false, starts: 0, inserts: 0, lookups: [] };
   let handler;
   const listeners = [];
@@ -35,9 +35,12 @@ async function compose({ signedIn = true, silent = false, replies = [], classic 
     onReady: () => Promise.resolve(),
     actions: { associate: (name, fn) => { assert.equal(name, "onNewMessageCompose"); handler = fn; } },
     AsyncResultStatus: { Failed: "failed" },
-    CoercionType: { Html: "html" },
+    CoercionType: { Html: "html", Text: "text" },
     context: { mailbox: { item: {
-      body: { setSignatureAsync: (html, _o, cb) => { seen.html = html; seen.inserts++; ok(cb); after(seen); } },
+      body: { setSignatureAsync: (data, { coercionType }, cb) => {
+        if (plainText && coercionType === "html") return cb({ status: "failed", error: new Error("InvalidFormatError") });
+        seen.html = data; seen.inserts++; ok(cb); after(seen);
+      } },
       disableClientSignatureAsync: (cb) => { seen.clientOff = true; ok(cb); },
       notificationMessages: { addAsync: (_k, n) => { seen.note = n; } },
     } } },
@@ -83,7 +86,7 @@ async function compose({ signedIn = true, silent = false, replies = [], classic 
   await new Promise((resolve) => handler({ completed: resolve }));
   return seen;
 }
-const good = { status: 200, body: { html: "<b>Jane</b>" } };
+const good = { status: 200, body: { html: "<b>Jane</b>", text: "Jane" } };
 
 test("a new message gets the signature, once, and Outlook's own is turned off", async () => {
   const seen = await compose({ replies: [good] });
@@ -103,6 +106,14 @@ test("a signature tool that replaces ours a moment later does not win", async ()
 
 test("it works in classic Outlook for Windows too", async () => {
   assert.equal((await compose({ classic: true, replies: [good] })).html, "<b>Jane</b>");
+});
+
+test("a plain-text message gets the text version, and it is still there at the end", async () => {
+  const other = (seen) => { if (seen.inserts === 1) setTimeout(() => { seen.html = "Other tool"; }, 5); };
+  const seen = await compose({ plainText: true, replies: [good], after: other });
+  assert.equal(seen.html, "Jane");
+  assert.equal(seen.note, null);
+  assert.equal(seen.clientOff, true);
 });
 
 test("one failed lookup is tried again", async () => {

@@ -9,6 +9,8 @@ An Outlook add-in that puts each person's Pine Valley Investments signature on n
 3. `/api/signature` checks the token: signed by Microsoft, PVI tenant, this app, right permission. The email comes from the token, so nobody can ask for someone else's signature.
 4. It reads that one person from `staff_directory` and returns the finished signature.
 
+A plain-text message, such as a reply to a plain-text email, cannot hold the design. It gets a text version with the same details and disclaimer.
+
 If anything fails or takes too long, nothing is inserted, Outlook shows a short note and the message can still be sent. Someone who is not on the list, or is set to "No signature", gets no signature and no note.
 
 ### Apple Mail

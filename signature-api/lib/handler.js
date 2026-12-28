@@ -1,5 +1,5 @@
-// GET /api/signature -> { html } for the signed-in person only.
-const { buildSignature } = require("./designs");
+// GET /api/signature -> { html, text } for the signed-in person only.
+const { buildSignature, buildTextSignature } = require("./designs");
 
 const FROM = ["auto-start", "auto", "panel", "page"];
 
@@ -38,7 +38,7 @@ function createHandler({ readEmail, lookup }) {
       const person = await lookup(email);
       record(req, person ? "sent" : "not listed");
       if (!person) return res.status(404).json({ error: "Not in the staff directory" });
-      return res.status(200).json({ html: buildSignature(person) });
+      return res.status(200).json({ html: buildSignature(person), text: buildTextSignature(person) });
     } catch (err) {
       console.error("Signature failed:", err.message);
       return res.status(500).json({ error: "Could not build the signature" });

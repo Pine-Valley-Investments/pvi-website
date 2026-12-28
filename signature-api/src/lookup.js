@@ -1,4 +1,4 @@
-// Fetches the finished signature. Shared by the add-in and the copy page.
+// Fetches the finished signature as { html, text }. Shared by the add-in and the copy page.
 const LIMIT_MS = 10000;
 
 // Nothing may wait forever: a stuck call would hold up the message being written.
@@ -16,7 +16,7 @@ async function ask(url, token) {
   const resp = await inTime(fetch(url, { headers: { Authorization: `Bearer ${token}` } }), "Signature lookup");
   if (resp.status === 404) throw Object.assign(new Error("Not on the signature list"), { notListed: true });
   if (!resp.ok) throw new Error(`Signature lookup returned ${resp.status}`);
-  return (await inTime(resp.json(), "Signature lookup")).html;
+  return inTime(resp.json(), "Signature lookup");
 }
 
 // Tries twice, so one dropped connection does not cost someone their signature.
