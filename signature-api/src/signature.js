@@ -44,14 +44,28 @@ function call(target, method, ...args) {
   ), method);
 }
 
-// Replaces any signature already in the message, so nobody ends up with two.
-export async function insertSignature(html) {
-  const item = Office.context.mailbox.item;
-  await call(item.body, "setSignatureAsync", html, { coercionType: Office.CoercionType.Html });
+// Replaces any signature already in the message, so nobody ends up with two. `kind` is "html" or "text".
+export function setSignature(signature, kind) {
+  const coercionType = kind === "text" ? Office.CoercionType.Text : Office.CoercionType.Html;
+  return call(Office.context.mailbox.item.body, "setSignatureAsync", signature[kind], { coercionType });
+}
+
+// Resolves to the kind that went in. Outlook refuses a designed signature in a plain-text message,
+// such as a reply to a plain-text email, so that one gets the text version.
+export async function insertSignature(signature) {
+  let kind = "html";
+  try {
+    await setSignature(signature, kind);
+  } catch (err) {
+    console.log("Designed signature refused, using the text version: " + (err && err.message));
+    kind = "text";
+    await setSignature(signature, kind);
+  }
   try {
     // Turns off the person's own Outlook signature. Not fatal if a version of Outlook refuses.
-    await call(item, "disableClientSignatureAsync");
+    await call(Office.context.mailbox.item, "disableClientSignatureAsync");
   } catch (err) {
     console.log("Could not turn off the Outlook signature: " + (err && err.message));
   }
+  return kind;
 }

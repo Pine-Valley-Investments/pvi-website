@@ -5,20 +5,20 @@ Office.onReady(() => {
   const preview = document.getElementById("preview");
   const button = document.getElementById("insert");
   const status = document.getElementById("status");
-  let html;
+  let signature;
   const explain = (err, otherwise) => (err && err.notListed ? "You are not on the signature list. Contact PVI marketing." : otherwise);
 
   async function load() {
-    html = await fetchSignature({ allowPrompt: true });
-    preview.innerHTML = html;
+    signature = await fetchSignature({ allowPrompt: true });
+    preview.innerHTML = signature.html;
   }
 
   button.addEventListener("click", async () => {
     button.disabled = true;
     status.textContent = "";
     try {
-      if (!html) await load();
-      await insertSignature(html);
+      if (!signature) await load();
+      await insertSignature(signature);
       status.textContent = "Signature added.";
     } catch (err) {
       console.log(err);

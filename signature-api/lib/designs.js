@@ -122,6 +122,33 @@ function layout(p, { logo, logoWidth, heading, contact, size = 12, lineHeight = 
 </table>`;
 }
 
+// For plain-text messages, which cannot hold a designed signature. Same details, and the same disclaimer word for word.
+function buildTextSignature(p) {
+  const disclaimer = Object.hasOwn(DISCLAIMERS, p.design) && DISCLAIMERS[p.design];
+  if (!disclaimer) throw new Error(`unknown design "${p.design}"`);
+  const bwa = p.design.startsWith("bwa");
+  return [
+    p.display_name,
+    `${p.title}, ${bwa ? "Braatz Wealth Advisors" : "Pine Valley Investments"}`,
+    "",
+    p.office_phone && `Office ${p.office_phone}`,
+    p.show_cell && p.cell_phone && `Mobile ${p.cell_phone}`,
+    `Website ${bwa ? "www.braatzwealthadvisors.com" : "www.pinevalleyinvestments.com"}`,
+    `Email ${p.email}`,
+    `Address ${p.address || MAIN_OFFICE}`,
+    isWebAddress(p.meeting_url) && `Schedule a meeting ${p.meeting_url}`,
+    p.design === "pvi-upload" && isWebAddress(p.upload_url) && `Securely upload files ${p.upload_url}`,
+    "",
+    "Subscribe to our newsletter, The Morning CORE: https://www.pinevalleyinvestments.com/morning-core",
+    "",
+    disclaimer,
+  ].filter((line) => line === "" || line).join("\n");
+}
+
+function isWebAddress(value) {
+  return /^https:\/\//.test(value || "");
+}
+
 function greyHeading(p, firm, titleSize) {
   return `<div style="font-size:15px;font-weight:bold;color:#646464;line-height:1.3;">${esc(p.display_name)}</div>
       <div style="font-size:${titleSize}px;font-weight:bold;color:#646464;line-height:1.4;padding-top:4px;">${esc(p.title)}, ${firm}</div>`;
@@ -135,7 +162,7 @@ function barHeading(p) {
 
 // The upload address comes from the staff list. It is not kept in this public repository.
 function uploadButton(p) {
-  if (!/^https:\/\//.test(p.upload_url || "")) throw new Error("this design needs an upload link");
+  if (!isWebAddress(p.upload_url)) throw new Error("this design needs an upload link");
   return `
   <tr>
     <td colspan="2" style="padding:14px 0 6px 0;">
@@ -165,7 +192,7 @@ function email(p) {
 }
 
 function meeting(p) {
-  return /^https:\/\//.test(p.meeting_url || "") ? link(p.meeting_url, p.meeting_url.replace("https://", "")) : "";
+  return isWebAddress(p.meeting_url) ? link(p.meeting_url, p.meeting_url.replace("https://", "")) : "";
 }
 
 function link(href, text) {
@@ -184,4 +211,4 @@ function esc(value) {
     .replace(/"/g, "&quot;");
 }
 
-module.exports = { buildSignature, DESIGNS, DISCLAIMERS };
+module.exports = { buildSignature, buildTextSignature, DESIGNS, DISCLAIMERS };

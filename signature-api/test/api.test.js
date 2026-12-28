@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const { createEmailReader } = require("../lib/token");
 const { createHandler } = require("../lib/handler");
-const { buildSignature, DESIGNS, DISCLAIMERS } = require("../lib/designs");
+const { buildSignature, buildTextSignature, DESIGNS, DISCLAIMERS } = require("../lib/designs");
 
 const tenantId = "11111111-1111-1111-1111-111111111111";
 const clientId = "22222222-2222-2222-2222-222222222222";
@@ -50,6 +50,7 @@ test("a valid sign-in gets only that person's signature", async () => {
   assert.equal(r.status, 200);
   assert.deepEqual(r.looked, ["jane@example.com"]);
   assert.match(r.body.html, /Jane Doe, CFP®/);
+  assert.match(r.body.text, /Jane Doe, CFP®/);
 });
 
 const rejected = {
@@ -112,6 +113,20 @@ test("every design has its own disclaimer and branding, and hides the cell", () 
     assert.equal(text.includes("Braatz Wealth Advisors"), design.startsWith("bwa"), design);
     assert.equal(text.includes("https://example.com/upload"), design === "pvi-upload", design);
   }
+});
+
+test("the text version has the same details and the same disclaimer word for word, with no markup", () => {
+  for (const design of Object.keys(DESIGNS)) {
+    const text = buildTextSignature({ ...person, design });
+    assert.ok(text.endsWith(DISCLAIMERS[design]), design);
+    assert.match(text, /^Jane Doe, CFP®\nAdvisor, /);
+    assert.match(text, /555-0100/);
+    assert.doesNotMatch(text, /555-0199|undefined|null|false|<|&nbsp;/, design);
+    assert.equal(text.includes("https://example.com/upload"), design === "pvi-upload", design);
+    assert.equal(text.includes("Braatz Wealth Advisors"), design.startsWith("bwa"), design);
+  }
+  assert.match(buildTextSignature({ ...person, show_cell: true }), /555-0199/);
+  assert.throws(() => buildTextSignature({ ...person, design: "nope" }));
 });
 
 test("the upload design fails without a real link", () => {

@@ -1,5 +1,5 @@
 // Runs by itself when someone starts a new message, reply or forward.
-import { fetchSignature, insertSignature, noteStart } from "./signature";
+import { fetchSignature, insertSignature, noteStart, setSignature } from "./signature";
 
 /* global Office */
 Office.onReady();
@@ -8,11 +8,11 @@ Office.onReady();
 // Putting ours back at 2 and 5 seconds settles that. Delete this once the other tool is gone.
 const PUT_BACK_AFTER_MS = [2000, 3000];
 
-async function putBack(html) {
+async function putBack(signature, kind) {
   try {
     for (const ms of PUT_BACK_AFTER_MS) {
       await new Promise((resolve) => setTimeout(resolve, ms));
-      await insertSignature(html);
+      await setSignature(signature, kind);
     }
   } catch (err) {
     // Ours went in once already, or the message was closed or sent. Nothing to tell the person.
@@ -23,9 +23,9 @@ async function putBack(html) {
 async function onNewMessageCompose(event) {
   noteStart();
   try {
-    const html = await fetchSignature({ allowPrompt: false });
-    await insertSignature(html);
-    await putBack(html);
+    const signature = await fetchSignature({ allowPrompt: false });
+    const kind = await insertSignature(signature);
+    await putBack(signature, kind);
   } catch (err) {
     console.log("PVI signature not added: " + (err && err.message));
     if (err && err.notListed) return; // Set to "No signature", or left. No note on every message.
