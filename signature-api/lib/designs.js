@@ -31,6 +31,9 @@ const tree = (width, height) => img("pvi-tree-logo.png", "Pine Valley Investment
 const BADGE = img("usa-today-badge.png", "USA Today Best Financial Advisory Firms 2025", 65, 46);
 const BWA_LOGO = img("bwa-logo.png", "Braatz Wealth Advisors", 64, 77);
 
+// The whole line is one link with room around it, so it is easy to tap. Short enough for one line on a phone.
+const NEWSLETTER = `<a href="https://www.pinevalleyinvestments.com/morning-core" style="display:inline-block;padding:4px 0;color:#1a1a1a;text-decoration:none;"><img src="${ASSETS}/envelope-icon.png" alt="" width="16" height="16" style="vertical-align:middle;border:0;width:16px;height:16px;"> <b>Subscribe to our newsletter |</b> The Morning CORE</a>`;
+
 // Text and logo sizes were measured from the WiseStamp signatures each design replaces.
 const DESIGNS = {
   pvi: (p) => layout(p, {
@@ -106,8 +109,8 @@ function layout(p, { logo, logoWidth, heading, contact, size = 12, lineHeight = 
     </td>
   </tr>${extra}
   <tr>
-    <td colspan="2" style="padding-top:8px;font-size:${Math.min(size + 1, 12)}px;color:#1a1a1a;">
-      <img src="${ASSETS}/envelope-icon.png" alt="" width="16" height="16" style="vertical-align:middle;border:0;width:16px;height:16px;"> <b>Subscribe to our newsletter |</b> ${link("https://www.pinevalleyinvestments.com/morning-core", "The Morning CORE - Charts, Observations, Reads, Etc.")}
+    <td colspan="2" style="padding-top:4px;font-size:${Math.min(size + 1, 12)}px;color:#1a1a1a;">
+      ${NEWSLETTER}
     </td>
   </tr>
   <tr>
