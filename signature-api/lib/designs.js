@@ -88,12 +88,12 @@ function buildSignature(person) {
   return design(person);
 }
 
-// Full width up to 700px, so the disclaimer wraps in a narrow window instead of being cut off.
+// No width on the table: the long disclaimer makes it fill the message, wide or narrow, like the text above it.
 // No percentage widths: Safari turns them into the copying screen's pixels, so a phone copy stays phone-width.
 // The logo sits in the middle of its column, with 14px on each side.
 // Tables and inline styles because classic Outlook for Windows ignores most CSS.
 function layout(p, { logo, logoWidth, heading, contact, size = 12, lineHeight = 1.9, divider = true, extra = "" }) {
-  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;max-width:700px;">
+  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
   <tr>
     <td width="${logoWidth + 28}" align="center" style="width:${logoWidth + 28}px;padding:0;text-align:center;vertical-align:top;">
       ${logo}

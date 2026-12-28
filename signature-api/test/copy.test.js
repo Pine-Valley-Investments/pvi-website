@@ -20,3 +20,9 @@ test("the page is not part of the add-in file", () => {
 test("designs use no percentage widths, which a phone copy would freeze at phone width", () => {
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "lib", "designs.js"), "utf8"), /width[:=]"?\d+%/);
 });
+
+test("the signature is not held to a fixed width, so it lines up with the message text", () => {
+  const { buildSignature } = require("../lib/designs");
+  const html = buildSignature({ design: "pvi", email: "a@example.com", display_name: "A", title: "T" });
+  assert.doesNotMatch(html.match(/<table[^>]*>/)[0], /width/);
+});
