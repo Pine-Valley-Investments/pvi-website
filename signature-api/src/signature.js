@@ -18,8 +18,24 @@ async function getToken(allowPrompt) {
   }
 }
 
+// Tells the server which part of the add-in is asking and in which Outlook, so a missed run can be traced. No personal details.
+function address(from) {
+  const { platform } = (Office.context && Office.context.diagnostics) || {};
+  return `${__ORIGIN__}/api/signature?from=${from}&on=${platform || "unknown"}`;
+}
+
+// Records that Outlook started the automatic insert. Never waited on, and a failure does not matter.
+export function noteStart() {
+  try {
+    fetch(address("auto-start")).catch(() => {});
+  } catch (_) {
+    // The signature matters more than the record.
+  }
+}
+
 export async function fetchSignature({ allowPrompt }) {
-  return lookupSignature(`${__ORIGIN__}/api/signature`, await getToken(allowPrompt));
+  const token = await getToken(allowPrompt);
+  return lookupSignature(address(allowPrompt ? "panel" : "auto"), token);
 }
 
 function call(target, method, ...args) {

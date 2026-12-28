@@ -27,7 +27,7 @@ test("every file the manifest points at exists", () => {
 
 // Runs the automatic insert once. `replies` is what the lookup answers, in order. Without `signedIn`, there is no Microsoft sign-in.
 async function compose({ signedIn = true, silent = false, replies = [], fast = false, classic = false }) {
-  const seen = { html: null, note: null, clientOff: false, lookups: [] };
+  const seen = { html: null, note: null, clientOff: false, starts: 0, lookups: [] };
   let handler;
   const listeners = [];
   const ok = (cb) => cb({ status: "succeeded" });
@@ -46,6 +46,7 @@ async function compose({ signedIn = true, silent = false, replies = [], fast = f
     Office, console: { log() {} }, clearTimeout, URL, TextEncoder, TextDecoder, crypto, performance, btoa, atob,
     setTimeout: (fn, ms) => setTimeout(fn, fast ? ms / 100 : ms),
     fetch: async (url, opts) => {
+      if (url.includes("from=auto-start")) { seen.starts++; throw new Error("offline"); }
       seen.lookups.push([url, opts.headers.Authorization]);
       const r = replies.shift();
       if (!r) throw new Error("offline");
@@ -89,7 +90,8 @@ test("a new message gets the signature, once, and Outlook's own is turned off", 
   assert.equal(seen.html, "<b>Jane</b>");
   assert.equal(seen.clientOff, true);
   assert.equal(seen.note, null);
-  assert.deepEqual(seen.lookups, [[`${origin}/api/signature`, "Bearer TOKEN"]]);
+  assert.deepEqual(seen.lookups, [[`${origin}/api/signature?from=auto&on=unknown`, "Bearer TOKEN"]]);
+  assert.equal(seen.starts, 1);
 });
 
 test("it works in classic Outlook for Windows too", async () => {

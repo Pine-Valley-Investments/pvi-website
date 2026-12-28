@@ -1,6 +1,15 @@
 // GET /api/signature -> { html } for the signed-in person only.
 const { buildSignature } = require("./designs");
 
+const FROM = ["auto-start", "auto", "panel", "page"];
+
+// One line per request: which part asked, in which Outlook, and how it went. Never who.
+function record(req, result) {
+  const { from, on } = req.query || {};
+  if (!FROM.includes(from)) return;
+  console.log(`Signature ${from} on ${/^[A-Za-z]{1,20}$/.test(on) ? on : "unknown"}: ${result}`);
+}
+
 function createHandler({ readEmail, lookup }) {
   return async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -12,7 +21,10 @@ function createHandler({ readEmail, lookup }) {
     if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
 
     const auth = req.headers.authorization || "";
-    if (!auth.startsWith("Bearer ")) return res.status(401).json({ error: "Sign-in required" });
+    if (!auth.startsWith("Bearer ")) {
+      record(req, "no sign-in");
+      return res.status(401).json({ error: "Sign-in required" });
+    }
 
     let email;
     try {
@@ -24,6 +36,7 @@ function createHandler({ readEmail, lookup }) {
 
     try {
       const person = await lookup(email);
+      record(req, person ? "sent" : "not listed");
       if (!person) return res.status(404).json({ error: "Not in the staff directory" });
       return res.status(200).json({ html: buildSignature(person) });
     } catch (err) {
