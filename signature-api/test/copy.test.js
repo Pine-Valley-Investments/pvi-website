@@ -26,3 +26,9 @@ test("the signature is not held to a fixed width, so it lines up with the messag
   const html = buildSignature({ design: "pvi", email: "a@example.com", display_name: "A", title: "T" });
   assert.doesNotMatch(html.match(/<table[^>]*>/)[0], /width/);
 });
+
+test("the whole newsletter line is one link, icon included", () => {
+  const { buildSignature } = require("../lib/designs");
+  const html = buildSignature({ design: "pvi", email: "a@example.com", display_name: "A", title: "T" });
+  assert.match(html, /<a href="[^"]*\/morning-core"[^>]*><img [^>]*> <b>Subscribe to our newsletter \|<\/b> The Morning CORE<\/a>/);
+});
