@@ -27,7 +27,8 @@ const DISCLAIMERS = {
   "bwa-alden": ALDEN,
 };
 
-const tree = (width, height) => img("pvi-tree-logo.png", "Pine Valley Investments", width, height);
+// The ?v= number makes mail programs fetch the picture again. Raise it whenever the picture changes.
+const tree = (width, height) => img("pvi-tree-logo.png?v=2", "Pine Valley Investments", width, height);
 const BADGE = img("usa-today-badge.png", "USA Today Best Financial Advisory Firms 2025", 65, 46);
 const BWA_LOGO = img("bwa-logo.png", "Braatz Wealth Advisors", 64, 77);
 
