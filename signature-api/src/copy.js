@@ -33,7 +33,7 @@ async function start() {
     }
   }
 
-  el("signature").innerHTML = await lookupSignature("/api/signature", token);
+  el("signature").innerHTML = await lookupSignature("/api/signature?from=page&on=browser", token);
   el("ready").hidden = false;
   say("");
 }

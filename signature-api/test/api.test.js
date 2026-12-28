@@ -28,7 +28,7 @@ const person = {
   meeting_url: null, address: null, upload_url: "https://example.com/upload",
 };
 
-async function call({ method = "GET", authorization, row = person } = {}) {
+async function call({ method = "GET", authorization, row = person, query = { email: "someone.else@example.com" } } = {}) {
   const looked = [];
   const handler = createHandler({
     readEmail: createEmailReader({ tenantId, clientId, getKey }),
@@ -41,7 +41,7 @@ async function call({ method = "GET", authorization, row = person } = {}) {
     json: (b) => ((out.body = b), res),
     end: () => res,
   };
-  await handler({ method, headers: { authorization }, query: { email: "someone.else@example.com" } }, res);
+  await handler({ method, headers: { authorization }, query }, res);
   return out;
 }
 
@@ -118,4 +118,18 @@ test("the upload design fails without a real link", () => {
   for (const upload_url of [null, "javascript:alert(1)"]) {
     assert.throws(() => buildSignature({ ...person, design: "pvi-upload", upload_url }));
   }
+});
+
+test("the run log says where and how it went, and never who", async (t) => {
+  const lines = [];
+  t.mock.method(console, "log", (line) => lines.push(line));
+  await call({ query: { from: "auto-start", on: "Mac" } });
+  await call({ query: { from: "auto", on: "Mac" }, authorization: `Bearer ${sign()}` });
+  await call({ query: { from: "panel", on: "x\ny" }, authorization: `Bearer ${sign()}`, row: null });
+  await call({ query: { from: "anything else" } });
+  assert.deepEqual(lines, [
+    "Signature auto-start on Mac: no sign-in",
+    "Signature auto on Mac: sent",
+    "Signature panel on unknown: not listed",
+  ]);
 });

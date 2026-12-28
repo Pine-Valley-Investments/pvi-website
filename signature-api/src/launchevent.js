@@ -1,10 +1,11 @@
 // Runs by itself when someone starts a new message, reply or forward.
-import { fetchSignature, insertSignature } from "./signature";
+import { fetchSignature, insertSignature, noteStart } from "./signature";
 
 /* global Office */
 Office.onReady();
 
 async function onNewMessageCompose(event) {
+  noteStart();
   try {
     await insertSignature(await fetchSignature({ allowPrompt: false }));
   } catch (err) {
