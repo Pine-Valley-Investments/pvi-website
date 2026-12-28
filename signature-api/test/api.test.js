@@ -119,7 +119,7 @@ test("the text version has the same details and the same disclaimer word for wor
   for (const design of Object.keys(DESIGNS)) {
     const text = buildTextSignature({ ...person, design });
     assert.ok(text.endsWith(DISCLAIMERS[design]), design);
-    assert.match(text, /^Jane Doe, CFP®\nAdvisor, /);
+    assert.match(text, /^Jane Doe, CFP®\nAdvisor\n(Pine Valley Investments|Braatz Wealth Advisors)\n/);
     assert.match(text, /555-0100/);
     assert.doesNotMatch(text, /555-0199|undefined|null|false|<|&nbsp;/, design);
     assert.equal(text.includes("https://example.com/upload"), design === "pvi-upload", design);

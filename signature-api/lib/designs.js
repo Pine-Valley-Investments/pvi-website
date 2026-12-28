@@ -27,28 +27,25 @@ const DISCLAIMERS = {
   "bwa-alden": ALDEN,
 };
 
-// The ?v= number makes mail programs fetch the picture again. Raise it whenever the picture changes.
-const tree = (width, height) => img("pvi-tree-logo.png?v=2", "Pine Valley Investments", width, height);
+// PVI brand colors: navy text, blue title, gold lines. Gold is never used for text, it is too light on white.
+const PVI = { name: "#03213d", title: "#294d6b", text: "#03213d", line: "#c9a96e", side: "2px solid #c9a96e", envelope: "envelope-icon-navy.png" };
+const BWA = { name: "#646464", title: "#646464", text: "#1a1a1a", line: "#7a7a79", side: "1px solid #babab9", envelope: "envelope-icon.png" };
+const look = (p) => (p.design.startsWith("bwa") ? BWA : PVI);
+
+// If a picture changes, give it a new file name. Emails already sent keep using the old one.
+const mark = (size) => img("pvi-logo-mark-navy.png", "Pine Valley Investments", size, size);
 const BADGE = img("usa-today-badge.png", "USA Today Best Financial Advisory Firms 2025", 65, 46);
 const BWA_LOGO = img("bwa-logo.png", "Braatz Wealth Advisors", 64, 77);
 
 // The whole line is one link with room around it, so it is easy to tap. Short enough for one line on a phone.
-const NEWSLETTER = `<a href="https://www.pinevalleyinvestments.com/morning-core" style="display:inline-block;padding:4px 0;color:#1a1a1a;text-decoration:none;"><img src="${ASSETS}/envelope-icon.png" alt="" width="16" height="16" style="vertical-align:middle;border:0;width:16px;height:16px;"> <b>Subscribe to our newsletter |</b> The Morning CORE</a>`;
+const newsletter = (p) => `<a href="https://www.pinevalleyinvestments.com/morning-core" style="display:inline-block;padding:4px 0;color:${look(p).text};text-decoration:none;"><img src="${ASSETS}/${look(p).envelope}" alt="" width="16" height="16" style="vertical-align:middle;border:0;width:16px;height:16px;"> <b>Subscribe to our newsletter |</b> The Morning CORE</a>`;
 
-// Text and logo sizes were measured from the WiseStamp signatures each design replaces.
 const DESIGNS = {
-  pvi: (p) => layout(p, {
-    logo: tree(77, 55),
-    logoWidth: 77,
-    size: 10,
-    heading: greyHeading(p, "Pine Valley Investments", 12),
-    contact: labelled(p, " &nbsp;|&nbsp; "),
-  }),
+  pvi: (p) => standard(p),
   "pvi-usa-today": (p) => layout(p, {
-    logo: `${tree(65, 46)}<div style="height:4px;line-height:4px;font-size:1px;">&nbsp;</div>${BADGE}`,
+    logo: `${mark(54)}<div style="height:4px;line-height:4px;font-size:1px;">&nbsp;</div>${BADGE}`,
     logoWidth: 65,
-    heading: `<div style="font-size:11px;font-weight:bold;color:#000000;line-height:1.3;">${esc(p.display_name)}</div>
-      <div style="font-size:10px;font-weight:bold;color:#646464;line-height:1.3;">${esc(p.title)}<br>Pine Valley Investments</div>`,
+    heading: heading(p, 16, 11),
     size: 10,
     lineHeight: 2.1,
     contact: labelled(p, "<br>"),
@@ -56,35 +53,33 @@ const DESIGNS = {
   }),
   "pvi-usa-today-alden": (p) => DESIGNS["pvi-usa-today"](p),
   "pvi-koleda": (p) => DESIGNS.pvi(p),
-  "pvi-alden": (p) => layout(p, {
-    logo: tree(90, 64),
-    logoWidth: 90,
-    heading: barHeading(p),
-    contact: labelled(p, " &nbsp;|&nbsp; "),
-    divider: false,
-  }),
-  "pvi-upload": (p) => layout(p, {
-    logo: tree(90, 64),
-    logoWidth: 90,
-    heading: barHeading(p),
-    contact: labelled(p, " &nbsp;|&nbsp; ", "Phone"),
-    divider: false,
-    extra: uploadButton(p),
-  }),
+  "pvi-alden": (p) => DESIGNS.pvi(p),
+  "pvi-upload": (p) => standard(p, { phoneLabel: "Phone", extra: uploadButton(p) }),
   bwa: (p) => layout(p, {
     logo: BWA_LOGO,
     logoWidth: 64,
     size: 11,
-    heading: greyHeading(p, "Braatz Wealth Advisors", 13),
+    heading: heading(p, 15, 13),
     contact: [
       [mobile(p), esc(p.office_phone), email(p)].filter(Boolean).join(" &nbsp;|&nbsp; "),
-      link("https://www.braatzwealthadvisors.com", "www.braatzwealthadvisors.com"),
-      esc(p.address || MAIN_OFFICE),
+      link(p, "https://www.braatzwealthadvisors.com", "www.braatzwealthadvisors.com"),
+      address(p),
       meeting(p) && `<b>Schedule a meeting</b> ${meeting(p)}`,
     ],
   }),
   "bwa-alden": (p) => DESIGNS.bwa(p),
 };
+
+function standard(p, { phoneLabel, extra } = {}) {
+  return layout(p, {
+    logo: mark(64),
+    logoWidth: 64,
+    size: 10,
+    heading: heading(p, 17, 12),
+    contact: labelled(p, " &nbsp;|&nbsp; ", phoneLabel),
+    extra,
+  });
+}
 
 function buildSignature(person) {
   const design = Object.hasOwn(DESIGNS, person.design) && DESIGNS[person.design];
@@ -97,25 +92,25 @@ function buildSignature(person) {
 // The logo sits in the middle of its column, with 14px on each side.
 // Tables and inline styles because classic Outlook for Windows ignores most CSS.
 function layout(p, { logo, logoWidth, heading, contact, size = 12, lineHeight = 1.9, divider = true, extra = "" }) {
-  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
+  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:${look(p).text};">
   <tr>
     <td width="${logoWidth + 28}" align="center" style="width:${logoWidth + 28}px;padding:0;text-align:center;vertical-align:top;">
       ${logo}
     </td>
-    <td style="padding:0${divider ? " 0 0 14px" : ""};vertical-align:top;${divider ? "border-left:1px solid #babab9;" : ""}">
+    <td style="padding:0${divider ? " 0 0 14px" : ""};vertical-align:top;${divider ? `border-left:${look(p).side};` : ""}">
       ${heading}
-      <div style="font-size:${size}px;color:#1a1a1a;padding-top:12px;line-height:${lineHeight};">
+      <div style="font-size:${size}px;color:${look(p).text};padding-top:12px;line-height:${lineHeight};">
         ${contact.filter(Boolean).join("<br>\n        ")}
       </div>
     </td>
   </tr>${extra}
   <tr>
-    <td colspan="2" style="padding-top:4px;font-size:${Math.min(size + 1, 12)}px;color:#1a1a1a;">
-      ${NEWSLETTER}
+    <td colspan="2" style="padding-top:4px;font-size:${Math.min(size + 1, 12)}px;color:${look(p).text};">
+      ${newsletter(p)}
     </td>
   </tr>
   <tr>
-    <td colspan="2" style="padding-top:12px;"><div style="border-top:1px solid #7a7a79;height:1px;line-height:1px;font-size:1px;">&nbsp;</div></td>
+    <td colspan="2" style="padding-top:12px;"><div style="border-top:1px solid ${look(p).line};height:1px;line-height:1px;font-size:1px;">&nbsp;</div></td>
   </tr>
   <tr>
     <td colspan="2" style="padding-top:4px;font-size:10px;line-height:1.2;color:#7a7a79;text-align:justify;">${esc(DISCLAIMERS[p.design])}</td>
@@ -130,7 +125,8 @@ function buildTextSignature(p) {
   const bwa = p.design.startsWith("bwa");
   return [
     p.display_name,
-    `${p.title}, ${bwa ? "Braatz Wealth Advisors" : "Pine Valley Investments"}`,
+    p.title,
+    firm(p),
     "",
     p.office_phone && `Office ${p.office_phone}`,
     p.show_cell && p.cell_phone && `Mobile ${p.cell_phone}`,
@@ -150,15 +146,17 @@ function isWebAddress(value) {
   return /^https:\/\//.test(value || "");
 }
 
-function greyHeading(p, firm, titleSize) {
-  return `<div style="font-size:15px;font-weight:bold;color:#646464;line-height:1.3;">${esc(p.display_name)}</div>
-      <div style="font-size:${titleSize}px;font-weight:bold;color:#646464;line-height:1.4;padding-top:4px;">${esc(p.title)}, ${firm}</div>`;
+function firm(p) {
+  return p.design.startsWith("bwa") ? "Braatz Wealth Advisors" : "Pine Valley Investments";
 }
 
-function barHeading(p) {
-  return `<div style="font-size:12px;font-weight:bold;color:#1a1a2e;line-height:1.6;">${esc(p.display_name)}</div>
-      <div style="font-size:12px;color:#4a4a4a;line-height:1.6;">${esc(p.title)} at Pine Valley Investments</div>
-      <div style="margin-top:12px;max-width:290px;height:4px;line-height:4px;font-size:1px;background-color:#1a1a2e;">&nbsp;</div>`;
+// The title and the firm each get a line, so a long title does not spill over on a phone.
+function heading(p, nameSize, titleSize) {
+  const { name, title } = look(p);
+  const font = look(p) === PVI ? "font-family:Georgia,'Times New Roman',serif;" : "";
+  return `<div style="${font}font-size:${nameSize}px;font-weight:bold;color:${name};line-height:1.3;">${esc(p.display_name)}</div>
+      <div style="font-size:${titleSize}px;font-weight:bold;color:${title};line-height:1.4;padding-top:4px;">${esc(p.title)}</div>
+      <div style="font-size:${titleSize}px;color:${title};line-height:1.4;">${firm(p)}</div>`;
 }
 
 // The upload address comes from the staff list. It is not kept in this public repository.
@@ -168,7 +166,7 @@ function uploadButton(p) {
   <tr>
     <td colspan="2" style="padding:14px 0 6px 0;">
       <table cellpadding="0" cellspacing="0" border="0"><tr>
-        <td bgcolor="#333333" style="background-color:#333333;border-radius:20px;padding:11px 16px;"><a href="${esc(p.upload_url)}" style="font-size:13px;font-weight:bold;color:#ffffff;text-decoration:none;white-space:nowrap;">Click here to securely upload files. &nbsp;&gt;</a></td>
+        <td bgcolor="#03213d" style="background-color:#03213d;border-radius:20px;padding:11px 16px;"><a href="${esc(p.upload_url)}" style="font-size:13px;font-weight:bold;color:#ffffff;text-decoration:none;white-space:nowrap;">Click here to securely upload files. &nbsp;&gt;</a></td>
       </tr></table>
     </td>
   </tr>`;
@@ -176,12 +174,21 @@ function uploadButton(p) {
 
 function labelled(p, phoneSeparator, phoneLabel = "Office") {
   return [
-    [p.office_phone && `<b>${phoneLabel}</b>&nbsp;${esc(p.office_phone)}`, mobile(p) && `<b>Mobile</b>&nbsp;${mobile(p)}`].filter(Boolean).join(phoneSeparator),
-    `<b>Website</b> ${link("https://www.pinevalleyinvestments.com", "www.pinevalleyinvestments.com")}`,
+    [p.office_phone && unbroken(`<b>${phoneLabel}</b> ${esc(p.office_phone)}`), mobile(p) && unbroken(`<b>Mobile</b> ${mobile(p)}`)].filter(Boolean).join(phoneSeparator),
+    `<b>Website</b> ${link(p, "https://www.pinevalleyinvestments.com", "www.pinevalleyinvestments.com")}`,
     `<b>Email</b> ${email(p)}`,
-    `<b>Address</b> ${esc(p.address || MAIN_OFFICE)}`,
+    `<b>Address</b> ${address(p)}`,
     meeting(p) && `<b>Schedule a meeting</b> ${meeting(p)}`,
   ];
+}
+
+function unbroken(html) {
+  return `<span style="white-space:nowrap;">${html}</span>`;
+}
+
+// Keeps the state and zip code together when the address runs onto a second line.
+function address(p) {
+  return esc(p.address || MAIN_OFFICE).replace(/ (\d{5})$/, "&nbsp;$1");
 }
 
 function mobile(p) {
@@ -189,15 +196,15 @@ function mobile(p) {
 }
 
 function email(p) {
-  return link(`mailto:${p.email}`, p.email);
+  return link(p, `mailto:${p.email}`, p.email);
 }
 
 function meeting(p) {
-  return isWebAddress(p.meeting_url) ? link(p.meeting_url, p.meeting_url.replace("https://", "")) : "";
+  return isWebAddress(p.meeting_url) ? link(p, p.meeting_url, p.meeting_url.replace("https://", "")) : "";
 }
 
-function link(href, text) {
-  return `<a href="${esc(href)}" style="color:#1a1a1a;text-decoration:none;">${esc(text)}</a>`;
+function link(p, href, text) {
+  return `<a href="${esc(href)}" style="color:${look(p).text};text-decoration:none;">${esc(text)}</a>`;
 }
 
 function img(file, alt, width, height) {
