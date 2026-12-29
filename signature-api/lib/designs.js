@@ -28,8 +28,8 @@ const DISCLAIMERS = {
 };
 
 // PVI brand colors: navy text, blue title, gold lines. Gold is never used for text, it is too light on white.
-const PVI = { name: "#03213d", title: "#294d6b", text: "#03213d", line: "3px solid #c9a96e", side: "3px solid #c9a96e", envelope: "envelope-icon-navy.png" };
-const BWA = { name: "#646464", title: "#646464", text: "#1a1a1a", line: "1px solid #7a7a79", side: "1px solid #babab9", envelope: "envelope-icon.png" };
+const PVI = { name: "#03213d", title: "#294d6b", text: "#03213d", line: "#c9a96e", side: "2px solid #c9a96e", envelope: "envelope-icon-navy.png" };
+const BWA = { name: "#646464", title: "#646464", text: "#1a1a1a", line: "#7a7a79", side: "1px solid #babab9", envelope: "envelope-icon.png" };
 const look = (p) => (p.design.startsWith("bwa") ? BWA : PVI);
 
 // If a picture changes, give it a new file name. Emails already sent keep using the old one.
@@ -49,6 +49,7 @@ const DESIGNS = {
     size: 10,
     lineHeight: 2.1,
     contact: labelled(p, "<br>"),
+    divider: false,
   }),
   "pvi-usa-today-alden": (p) => DESIGNS["pvi-usa-today"](p),
   "pvi-koleda": (p) => DESIGNS.pvi(p),
@@ -90,13 +91,13 @@ function buildSignature(person) {
 // No percentage widths: Safari turns them into the copying screen's pixels, so a phone copy stays phone-width.
 // The logo sits in the middle of its column, with 14px on each side.
 // Tables and inline styles because classic Outlook for Windows ignores most CSS.
-function layout(p, { logo, logoWidth, heading, contact, size = 12, lineHeight = 1.9, extra = "" }) {
+function layout(p, { logo, logoWidth, heading, contact, size = 12, lineHeight = 1.9, divider = true, extra = "" }) {
   return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:${look(p).text};">
   <tr>
     <td width="${logoWidth + 28}" align="center" style="width:${logoWidth + 28}px;padding:0;text-align:center;vertical-align:top;">
       ${logo}
     </td>
-    <td style="padding:0 0 0 14px;vertical-align:top;border-left:${look(p).side};">
+    <td style="padding:0${divider ? " 0 0 14px" : ""};vertical-align:top;${divider ? `border-left:${look(p).side};` : ""}">
       ${heading}
       <div style="font-size:${size}px;color:${look(p).text};padding-top:12px;line-height:${lineHeight};">
         ${contact.filter(Boolean).join("<br>\n        ")}
@@ -109,7 +110,7 @@ function layout(p, { logo, logoWidth, heading, contact, size = 12, lineHeight = 
     </td>
   </tr>
   <tr>
-    <td colspan="2" style="padding-top:12px;"><div style="border-top:${look(p).line};height:1px;line-height:1px;font-size:1px;">&nbsp;</div></td>
+    <td colspan="2" style="padding-top:12px;"><div style="border-top:1px solid ${look(p).line};height:1px;line-height:1px;font-size:1px;">&nbsp;</div></td>
   </tr>
   <tr>
     <td colspan="2" style="padding-top:4px;font-size:10px;line-height:1.2;color:#7a7a79;text-align:justify;">${esc(DISCLAIMERS[p.design])}</td>
@@ -152,7 +153,8 @@ function firm(p) {
 // The title and the firm each get a line, so a long title does not spill over on a phone.
 function heading(p, nameSize, titleSize) {
   const { name, title } = look(p);
-  return `<div style="font-size:${nameSize}px;font-weight:bold;color:${name};line-height:1.3;">${esc(p.display_name)}</div>
+  const font = look(p) === PVI ? "font-family:Georgia,'Times New Roman',serif;" : "";
+  return `<div style="${font}font-size:${nameSize}px;font-weight:bold;color:${name};line-height:1.3;">${esc(p.display_name)}</div>
       <div style="font-size:${titleSize}px;font-weight:bold;color:${title};line-height:1.4;padding-top:4px;">${esc(p.title)}</div>
       <div style="font-size:${titleSize}px;color:${title};line-height:1.4;">${firm(p)}</div>`;
 }
